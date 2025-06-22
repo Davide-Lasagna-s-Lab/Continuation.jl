@@ -1,0 +1,4 @@
+name = "FlowContinuation"
+uuid = "a88878f4-81de-4718-8ef2-0d5b47c6289d"
+authors = ["Thomas Burton <tburton5572@gmail.com>"]
+version = "0.1.0"
