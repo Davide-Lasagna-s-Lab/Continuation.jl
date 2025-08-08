@@ -1,21 +1,34 @@
 export continuation!
 
+# TODO: move Newton-GMRES-hookstep solver to separate package to avoid reimplimentation
+
 """
-    This function will take a starting solution, a parameter range, a set of
-    options, and the required linearised operators to compute. It will then
-    the Jacobian vector product. The current solution is assumed to be the
-    solution of the governing equation at the starting parameter value. First
-    the predicted value is established (via tangent null space computation,
-    natural continuation, etc.). This predicted value is then corrected using
-    the Newton solver. Any adapative step size modifications are made during
-    this step or afterwards.
+    The docs.
 """
-function continuation!(x, prng::NTuple{2, Real}, ψ, hist, opts)
-    # find predicted location
-    # correct prediction using Newton solver
-    # modify step size
-    # loop back to top and repeat until p >= prng[2]
-    # if p > prng[2], then interpolate between last and penultimate values as final predictor
-    # solve basic newton method to get solution at final value
-    # return history (contains parameter values, and tracked values at each solution)
+function continuation!(u::X, prng::NTuple{2, Real}, G, Gu, Gp::X; ds::Float64=1.0, callback=(u, p)->false, opts::COpts) where {X}
+    # form continuation state
+    x  = CState(u, prng[1])
+    xp = similar(x)
+    xs = similar(x)
+    dx = similar(x)
+    b  = similar(x)
+
+    # form augmented linear system
+    L = CSystem(x, G, Gu, Gp)
+
+    # callback
+    callback(x.u, x.p) && return x.u, x.p
+
+    # loop over range of parameter values
+    while prng[1] <= x.p <= prng[2]
+        # get next step in continuation
+        xp .= x
+        predict!(xp, Gu, Gp, xs, ds, opts)
+        correct!(x, L, b, xs, xp, dx, opts)
+
+        # callback
+        callback(x.u, x.p) && break
+    end
+
+    return x.u, x.p
 end
