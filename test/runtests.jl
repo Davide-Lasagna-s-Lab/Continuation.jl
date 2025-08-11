@@ -1,5 +1,36 @@
 using Test
 
+using LinearAlgebra
+
 using FlowContinuation
 
+
+# residual function
+G(x::Vector{Float64}, r::Float64) = r + x[1]^2
+
+# linearised state operator
+struct Gx
+    x::Vector{Float64}
+end
+
+function LinearAlgebra.mul!(out::Vector{Float64},
+                              L::Gx,
+                             δx::Vector{Float64})
+    out[1] = 2*L.x[1]*δx[1]
+    return out
+end
+
+# update methods for linear operators
+function update!(L::Gx, x::Vector{Float64}, ::Float64)
+    L.x[1] = x[1]
+    return L
+end
+
+function update!(Gr::Vector{Float64}, ::Vector{Float64}, ::Float64)
+    Gr[1] = 1.0
+    return Gr
+end
+
+
 include("test_cstate.jl")
+include("test_csystem.jl")
