@@ -4,6 +4,8 @@ using LinearAlgebra, Parameters
 
 using GMRES
 
+export COpts
+
 include("cstate.jl")
 include("csystem.jl")
 include("copts.jl")

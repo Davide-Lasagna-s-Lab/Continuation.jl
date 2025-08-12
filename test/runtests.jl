@@ -13,6 +13,7 @@ struct Gx
     x::Vector{Float64}
 end
 
+Base.:*(L::Gx, δx::Vector{Float64}) = mul!(similar(δx), L, δx)
 function LinearAlgebra.mul!(out::Vector{Float64},
                               L::Gx,
                              δx::Vector{Float64})
@@ -34,3 +35,4 @@ end
 
 include("test_cstate.jl")
 include("test_csystem.jl")
+include("test_predict.jl")

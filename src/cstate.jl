@@ -1,6 +1,6 @@
 # Augmented vector for primary variables and parameter.
 
-# requires type X to have broadcasting rules, dot product, similar
+# requires type X to have broadcasting rules, dot product, similar, length, and indexing
 
 # ~~~~~~~~~~~~~~~ #
 # Type Definition #

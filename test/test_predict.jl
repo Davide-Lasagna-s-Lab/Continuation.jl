@@ -1,0 +1,20 @@
+@testset "Predictor step            " begin
+    # construct problem parameters
+    x  = FlowContinuation.CState(randn(1), randn())
+    xp = similar(x); xp .= x
+    L  = Gx(x.u)
+    Gr = ones(1)
+    xs = similar(xp)
+    opts = COpts(predict_verbose=false,
+                 ds=rand())
+
+    # call predict method
+    @test_nowarn FlowContinuation.predict!(xp, L, Gr, xs, opts)
+
+    # check if prediction is ds away from original
+    tmp = similar(x); tmp .= xp .- x
+    @test norm(tmp) ≈ opts.ds
+
+    # check if null-space condition is satisfied
+    @test norm(L*xs.u + Gr*xs.p) == 0
+end
