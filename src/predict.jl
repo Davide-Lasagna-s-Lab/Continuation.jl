@@ -1,6 +1,6 @@
 # Predictor step for pseudo-arclength continuation
 
-function predict!(xp::C, Gu, Gp::X, xs::C, opts) where {X, C<:CState{X}}
+function predict!(xp, Gu, Gp, xs, opts)
     # solve for tangent direction
     Gp .*= -1.0
     GMRES.gmres!(xs.u, Gu, Gp, rel_rtol=opts.predict_rtol,
