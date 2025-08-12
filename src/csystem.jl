@@ -39,6 +39,7 @@ function update!(sys::CSystem{X, T},
     b.p   = -dot(tmp, xs.u) - (x.p - xp.p)*xs.p
 end
 
+Base.:*(sys::CSystem, δx::CState) = mul!(similar(δx), sys, δx)
 function LinearAlgebra.mul!(out::CState{X, T},
                             sys::CSystem{X, T},
                              δx::CState{X, T}) where {X, T}

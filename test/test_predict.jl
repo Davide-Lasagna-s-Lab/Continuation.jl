@@ -1,10 +1,10 @@
 @testset "Predictor step            " begin
-    # construct problem parameters
-    x  = FlowContinuation.CState(randn(1), randn())
-    xp = similar(x); xp .= x
-    L  = Gx(x.u)
-    Gr = ones(1)
-    xs = similar(xp)
+    # construct problem
+    x    = FlowContinuation.CState(randn(1), randn())
+    xp   = similar(x); xp .= x
+    L    = Gx(copy(x.u))
+    Gr   = ones(1)
+    xs   = similar(xp)
     opts = COpts(predict_verbose=false,
                  ds=rand())
 

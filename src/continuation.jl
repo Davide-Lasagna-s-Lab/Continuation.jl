@@ -1,6 +1,7 @@
 export continuation!
 
 # TODO: move Newton-GMRES-hookstep solver to separate package to avoid reimplimentation
+# TODO: use NKRoots.jl package for correct step
 
 """
     The docs.

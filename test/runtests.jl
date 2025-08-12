@@ -36,3 +36,4 @@ end
 include("test_cstate.jl")
 include("test_csystem.jl")
 include("test_predict.jl")
+include("test_correct.jl")
