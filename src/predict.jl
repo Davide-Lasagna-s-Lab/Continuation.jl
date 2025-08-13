@@ -1,6 +1,6 @@
 # Predictor step for pseudo-arclength continuation
 
-function predict!(xp, Gu, Gp, xs, opts)
+function predict!(xp, Gu, Gp, xs, xs_prev, opts)
     # solve for tangent direction
     Gp .*= -1.0
     GMRES.gmres!(xs.u, Gu, Gp, rel_rtol=opts.predict_rtol,
@@ -13,6 +13,9 @@ function predict!(xp, Gu, Gp, xs, opts)
     mag = norm(xs)
     xs.u ./= mag
     xs.p /= mag
+
+    # check if tangent space is in the correct direction
+    dot(xs, xs_prev) < 0 && (xs .*= -1.0)
 
     # compute predicted continuation
     xp .+= opts.ds.*xs

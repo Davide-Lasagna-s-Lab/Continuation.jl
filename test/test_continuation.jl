@@ -1,0 +1,23 @@
+@testset "Saddle node continuation  " begin
+    # construct problem
+    x0 = sqrt.([5.0])
+    p0 = -5.0
+    xs = Float64[]
+    ps = Float64[]
+    function mycallback(x, p)
+        push!(xs, x[1])
+        push!(ps, p)
+        return false
+    end
+    opts = COpts(ds=0.1,
+                 res_tol=1e-12,
+                 maxiter=10,
+                 callback=mycallback)
+
+    # perform continuation
+    continuation!(x0, (p0, 1), G, Gx([1.0]), [1.0], update!, opts)
+
+    # check continuation curve
+    @test norm(xs[1:argmax(ps)-1]   - sqrt.(.-ps[1:argmax(ps)-1]), Inf)   < 1e-12
+    @test norm(xs[argmax(ps)+1:end] + sqrt.(.-ps[argmax(ps)+1:end]), Inf) < 1e-12
+end

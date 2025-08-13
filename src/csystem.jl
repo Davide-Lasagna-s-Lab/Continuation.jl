@@ -25,7 +25,7 @@ function update!(sys::CSystem{X, T},
     # aliases
     tmp = sys.tmp
 
-    # update nonlinear operators
+    # update linear operators
     sys.update!(sys.Gu, x.u, x.p)
     sys.update!(sys.Gp, x.u, x.p)
 

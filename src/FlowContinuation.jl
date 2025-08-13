@@ -4,7 +4,7 @@ using LinearAlgebra, Parameters
 
 using GMRES
 
-export COpts
+export continuation!, COpts
 
 include("cstate.jl")
 include("csystem.jl")

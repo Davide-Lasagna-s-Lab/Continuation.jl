@@ -6,17 +6,17 @@
     Gu   = Gx(copy(xi.u))
     Gp   = ones(1)
     xs   = similar(xp)
-    opts = COpts(maxiter=10,
-                 predict_verbose=false,
-                 correct_verbose=false,
-                 ds=0.5,
-                 res_tol=1e-12)
+    opts = COpts(maxiter         = 10,
+                 predict_verbose = false,
+                 correct_verbose = false,
+                 ds              = 0.5,
+                 res_tol         = 1e-12)
     b    = similar(xi)
     dx   = similar(xi)
     L    = FlowContinuation.CSystem(xi, G, Gu, update!)
 
     # correct onto continuation curve
-    FlowContinuation.predict!(xp, Gu, Gp, xs, opts)
+    FlowContinuation.predict!(xp, Gu, Gp, xs, zero(xs), opts)
     FlowContinuation.correct!(xf, L, b, xs, xp, dx, opts)
 
     # test orthogonality with predicted direction

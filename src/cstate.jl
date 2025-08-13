@@ -26,6 +26,15 @@ function Base.getindex(x::CState, i::Int)
         throw(BoundsError(x, i))
     end
 end
+function Base.setindex!(x::CState, val, i::Int)
+    if 0 < i < length(x)
+        return x.u[i] = val
+    elseif i == length(x)
+        return x.p = val
+    else
+        throw(BoundsError(x, i))
+    end
+end
 
 # ~~~~~~~~~~~~~~~ #
 #  Broadcasting   #
