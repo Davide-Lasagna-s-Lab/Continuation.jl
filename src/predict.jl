@@ -3,7 +3,7 @@
 function predict!(xp, Gu, Gp, xs, xs_prev, opts)
     # solve for tangent direction
     Gp .*= -1.0
-    GMRES.gmres!(xs.u, Gu, Gp, rel_rtol=opts.predict_rtol,
+    _, res, iters = GMRES.gmres!(xs.u, Gu, Gp, rel_rtol=opts.predict_rtol,
                                 maxiter=opts.predict_maxiter,
                                 verbose=opts.predict_verbose)
     Gp .*= -1.0
@@ -20,5 +20,5 @@ function predict!(xp, Gu, Gp, xs, xs_prev, opts)
     # compute predicted continuation
     xp .+= opts.ds.*xs
 
-    return xp
+    return res, iters
 end

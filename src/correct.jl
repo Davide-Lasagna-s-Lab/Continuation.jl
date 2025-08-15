@@ -5,12 +5,14 @@ function correct!(x, L, b, xs, xp, dx, opts)
     x .= xp
 
     # newton iterations
-    for _ in 1:opts.maxiter
+    iters = 0
+    res   = 0.0
+    while iters <= opts.maxiter
         # update linear system
         update!(L, b, x, xs, xp)
 
         # check tolerances
-        norm(b) < opts.res_tol && break
+        (res = norm(b)) < opts.res_tol && break
 
         # solve GMRES-hookstep problem
         dx .*= 0.0
@@ -20,7 +22,10 @@ function correct!(x, L, b, xs, xp, dx, opts)
 
         # update solution
         x .+= dx
+
+        # update iterations
+        iters += 1
     end
 
-    return x
+    return res, iters
 end
