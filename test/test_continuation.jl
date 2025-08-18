@@ -9,11 +9,13 @@
         push!(ps, p)
         return false
     end
-    opts = COpts(ds=0.1,
-                 res_tol=1e-12,
-                 maxiter=10,
-                 callback=mycallback,
-                 state_func=u->u[1])
+    opts = COpts(ds_init     = 0.1,
+                 res_tol     = 1e-12,
+                 maxiter     = 10,
+                 callback    = mycallback,
+                 state_func  = u->u[1],
+                 step_method = AdaptiveStepSize(),
+                 verbose     = false)
 
     # perform continuation
     continuation!(x0, (p0, 1), G, Gx([1.0]), [1.0], update!, opts)

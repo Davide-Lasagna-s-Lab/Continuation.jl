@@ -6,14 +6,14 @@
     Gr   = ones(1)
     xs   = similar(xp)
     opts = COpts(predict_verbose = false,
-                 ds              = rand())
+                 ds_init         = rand())
 
     # call predict method
-    @test_nowarn FlowContinuation.predict!(xp, L, Gr, xs, zero(xs), opts)
+    @test_nowarn FlowContinuation.predict!(xp, L, Gr, xs, zero(xs), opts.ds_init, opts)
 
     # check if prediction is ds away from original
     tmp = similar(x); tmp .= xp .- x
-    @test norm(tmp) ≈ opts.ds
+    @test norm(tmp) ≈ opts.ds_init
 
     # check if null-space condition is satisfied
     @test norm(L*xs.u + Gr*xs.p) < 1e-12
