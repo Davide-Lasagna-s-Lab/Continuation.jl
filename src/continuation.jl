@@ -1,16 +1,20 @@
 # TODO: use NKRoots.jl package for correct step
-# TODO: add initial check to make sure initial state is actually a solution
+# TODO: update operators before starting iteration
 
 """
     The docs.
 """
-function continuation!(u::X, prng::NTuple{2, Real}, G, Gu, Gp::X, update!, opts::COpts=COpts()) where {X}
+function continuation!(u::X, prng::NTuple{2, Real}, G, Gu, Gp, update!, opts::COpts=COpts()) where {X}
+    # check if initial point is a solution on the branch
+    norm(G(u, prng[1])) < opts.res_tol || throw(ArgumentError("Starting point is not a solution"))
+
     # form continuation state
-    x  = CState(u, prng[1])
-    xp = similar(x)
-    xs = similar(x); xs_prev = zero(x)
-    dx = similar(x)
-    b  = similar(x)
+    x       = CState(u, prng[1])
+    xp      = zero(x)
+    xs      = zero(x)
+    xs_prev = zero(x)
+    dx      = zero(x)
+    b       = zero(x)
 
     # extract initial step size from options
     ds = opts.ds_init
@@ -30,7 +34,7 @@ function continuation!(u::X, prng::NTuple{2, Real}, G, Gu, Gp::X, update!, opts:
     while prng[1] <= x.p <= prng[2]
         # get next step in continuation
         xp .= x
-        pred_res, _          = predict!(xp, Gu, Gp, xs, xs_prev, ds, opts)
+        pred_res, _          = predict!(xp, Gu, Gp, xs, xs_prev, ds, opts);
         corr_res, corr_iters = correct!(x, L, b, xs, xp, dx, opts)
 
         # print current state

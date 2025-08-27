@@ -1,11 +1,11 @@
 # Augmented vector for primary variables and parameter.
 
-# requires type X to have broadcasting rules, dot product, similar, length, and indexing
+# requires type X to have broadcasting rules, dot product, similar, length, and indexing, zero
 
 # ~~~~~~~~~~~~~~~ #
 # Type Definition #
 # ~~~~~~~~~~~~~~~ #
-mutable struct CState{X, T} <: AbstractVector{T}
+mutable struct CState{X, T<:AbstractFloat} <: AbstractVector{T}
     const u::X
           p::T
 end
@@ -15,7 +15,8 @@ end
 # Array Interface #
 # ~~~~~~~~~~~~~~~ #
 Base.IndexStyle(::Type{<:CState}) = IndexLinear()
-Base.similar(x::CState{X, T}, ::Type{S}=T) where {X, T, S} = CState(similar(x.u, T), T(x.p))
+Base.similar(x::CState{X, T}) where {X, T} = CState(similar(x.u), T(x.p))
+Base.zero(x::CState{X, T}) where {X, T} = CState(zero(x.u), zero(T))
 @inline Base.size(x::CState) = (length(x.u) + 1,)
 function Base.getindex(x::CState, i::Int)
     if 0 < i < length(x)

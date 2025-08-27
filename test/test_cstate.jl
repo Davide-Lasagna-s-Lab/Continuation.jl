@@ -11,7 +11,7 @@
     @test_throws BoundsError x[0]; @test_throws BoundsError x[5]
 
     # linear algebra
-    x = FlowContinuation.CState(ones(3), π)
+    x = FlowContinuation.CState(ones(3), Float64(π))
     @test FlowContinuation.norm(x) == sqrt(3 + π^2)
 
     # broadcasting

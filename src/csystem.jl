@@ -9,11 +9,11 @@ struct CSystem{X, T, F, O, U}
     update!::U
         tmp::X
 
-    function CSystem(      x::CState{X, T},
-                           G::F,
-                          Gu::O,
-                     update!::U) where {X, T, F, O, U}
-        new{X, T, F, O, U}(similar(x), G, Gu, similar(x.u), update!, similar(x.u))
+    function CSystem(x::CState{X, T},
+                     G::F,
+                    Gu::O,
+               update!::U) where {X, T, F, O, U}
+        new{X, T, F, O, U}(zero(x), G, Gu, zero(x.u), update!, zero(x.u))
     end
 end
 
