@@ -1,5 +1,5 @@
 # TODO: use NKRoots.jl package for correct step
-# TODO: update operators before starting iteration
+# TODO: add docs
 
 """
     The docs.
@@ -15,6 +15,10 @@ function continuation!(u::X, prng::NTuple{2, Real}, G, Gu, Gp, update!, opts::CO
     xs_prev = zero(x)
     dx      = zero(x)
     b       = zero(x)
+
+    # update operators before starting
+    update!(Gu, x.u, x.p)
+    update!(Gp, x.u, x.p)
 
     # extract initial step size from options
     ds = opts.ds_init
