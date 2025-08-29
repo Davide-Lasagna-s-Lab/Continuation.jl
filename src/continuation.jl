@@ -4,12 +4,12 @@
 """
     The docs.
 """
-function continuation!(u::X, prng::NTuple{2, Real}, G, Gu, Gp, update!, opts::COpts=COpts()) where {X}
+function continuation!(u::X, p::T, prng::NTuple{2, Real}, G, Gu, Gp, update!, opts::COpts=COpts()) where {X, T<:AbstractFloat}
     # check if initial point is a solution on the branch
-    norm(G(u, prng[1])) < opts.res_tol || throw(ArgumentError("Starting point is not a solution"))
+    norm(G(u, p)) < opts.res_tol || throw(ArgumentError("Starting point is not a solution"))
 
     # form continuation state
-    x       = CState(u, prng[1])
+    x       = CState(u, p)
     xp      = zero(x)
     xs      = zero(x)
     xs_prev = zero(x)
@@ -38,7 +38,7 @@ function continuation!(u::X, prng::NTuple{2, Real}, G, Gu, Gp, update!, opts::CO
     while prng[1] <= x.p <= prng[2]
         # get next step in continuation
         xp .= x
-        pred_res, _          = predict!(xp, Gu, Gp, xs, xs_prev, ds, opts);
+        pred_res, _          = predict!(xp, Gu, Gp, xs, xs_prev, ds, direction, opts);
         corr_res, corr_iters = correct!(x, L, b, xs, xp, dx, opts)
 
         # print current state
