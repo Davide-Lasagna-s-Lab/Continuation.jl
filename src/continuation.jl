@@ -1,10 +1,34 @@
 # TODO: use NKRoots.jl package for correct step
-# TODO: add docs
 
 """
-    The docs.
+    continuation!
+
+Perform pseudo-arclength continuation in a given direction within a given
+parameter range starting from a specific solution and parameter value.
+
+# Arguments
+- `u::X`: starting solution for the continuation
+- `p::Real`: parameter value of the starting solution
+- `prng::NTuple{2, Real}`: parameter range to compute the continuation
+- `G::Any`: residual function for the solution and parameter, with required
+            signature G(u, p)
+- `Gu::Any`: gradient of the residual w.r.t. the solution `u`, required
+             implemented mul! method
+- `Gp::X`: gradient of the residual w.r.t. the parameter `p`
+- `update!::Any`: update methods for Gu and Gp for the Newton solution
+- `opts::COpts`: continuation options
+- `direction::Symbol=:forward`: parameter direction for the continuation
+
+# Interface requirements for `X`
+- `dot(::X, ::X)->Real`
+- `similar(::X)->X`
+- `zero(::X)->X`
+- `length(::X)->Int`
+- `getindex(::X, ::Int)->eltype(X)`
+- `setindex!(::X, val, ::Int)->eltype(X)`
+- general vector broadcasting rules
 """
-function continuation!(u::X, p::T, prng::NTuple{2, Real}, G, Gu, Gp, update!, opts::COpts=COpts(); direction::Symbol=:forward) where {X, T<:AbstractFloat}
+function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, update!, opts::COpts=COpts(); direction::Symbol=:forward) where {X}
     # check if initial point is a solution on the branch
     norm(G(u, p)) < opts.res_tol || throw(ArgumentError("Starting point is not a solution"))
 
