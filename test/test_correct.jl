@@ -15,15 +15,17 @@
     dx   = similar(xi)
     L    = FlowContinuation.CSystem(xi, G, Gu, update!)
 
-    # correct onto continuation curve
-    FlowContinuation.predict!(xp, Gu, Gp, xs, zero(xs), opts.ds_init, opts)
-    FlowContinuation.correct!(xf, L, b, xs, xp, dx, opts)
+    for dir in [:forward, :backward]
+        # correct onto continuation curve
+        FlowContinuation.predict!(xp, Gu, Gp, xs, zero(xs), opts.ds_init, dir, opts)
+        FlowContinuation.correct!(xf, L, b, xs, xp, dx, opts)
 
-    # test orthogonality with predicted direction
-    tmp1  = similar(xi); tmp2  = similar(xi)
-    tmp1 .= xp .- xi;    tmp2 .= xf .- xp
-    @test dot(tmp1, tmp2) < 1e-12
+        # test orthogonality with predicted direction
+        tmp1  = similar(xi); tmp2  = similar(xi)
+        tmp1 .= xp .- xi;    tmp2 .= xf .- xp
+        @test dot(tmp1, tmp2) < 1e-12
 
-    # test zero residual
-    @test G(xf.u, xf.p) < 1e-12
+        # test zero residual
+        @test G(xf.u, xf.p) < 1e-12
+    end
 end

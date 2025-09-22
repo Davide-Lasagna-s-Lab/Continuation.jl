@@ -18,7 +18,7 @@
                  verbose     = false)
 
     # perform continuation
-    continuation!(x0, (p0, 1), G, Gx([1.0]), [1.0], update!, opts)
+    continuation!(x0, p0, (-5, 1), G, Gx([1.0]), [1.0], update!, opts, direction=:forward)
 
     # check continuation curve
     @test norm(xs[1:argmax(ps)-1]   - sqrt.(.-ps[1:argmax(ps)-1]), Inf)   < 1e-12

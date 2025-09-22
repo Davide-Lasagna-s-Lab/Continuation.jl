@@ -4,7 +4,7 @@
 """
     The docs.
 """
-function continuation!(u::X, p::T, prng::NTuple{2, Real}, G, Gu, Gp, update!, opts::COpts=COpts()) where {X, T<:AbstractFloat}
+function continuation!(u::X, p::T, prng::NTuple{2, Real}, G, Gu, Gp, update!, opts::COpts=COpts(); direction::Symbol=:forward) where {X, T<:AbstractFloat}
     # check if initial point is a solution on the branch
     norm(G(u, p)) < opts.res_tol || throw(ArgumentError("Starting point is not a solution"))
 
