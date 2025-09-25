@@ -1,4 +1,6 @@
-# TODO: use NKRoots.jl package for correct step
+# TODO: allow continuation to continue after failing correction
+# TODO: different output if hookstep is used
+# TODO: add back simple corrector method
 
 """
     continuation!
@@ -37,18 +39,13 @@ function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, updat
     xp      = zero(x)
     xs      = zero(x)
     xs_prev = zero(x)
-    dx      = zero(x)
-    b       = zero(x)
-
-    # update operators before starting
-    update!(Gu, x.u, x.p)
-    update!(Gp, x.u, x.p)
 
     # extract initial step size from options
     ds = opts.ds_init
 
-    # form augmented linear system
-    L = CSystem(x, G, Gu, update!)
+    # construct augmented linear system
+    F = CResidual(xs, xp, G)
+    L = CSystem(x, xs, xs_prev, xp, Gu, Gp, update!)
 
     # callback
     opts.callback(x.u, x.p) && return x.u, x.p
@@ -60,10 +57,10 @@ function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, updat
 
     # loop over range of parameter values
     while prng[1] <= x.p <= prng[2]
-        # get next step in continuation
-        xp .= x
-        pred_res, _          = predict!(xp, Gu, Gp, xs, xs_prev, ds, direction, opts);
-        corr_res, corr_iters = correct!(x, L, b, xs, xp, dx, opts)
+        # continue solution
+        pred_res, _                   = predict!(L, ds, direction, opts)
+        x .= xp
+        _, corr_iters, corr_res, _, _ = nkroot!(F, L, x, _convert_opts(opts))
 
         # print current state
         opts.verbose && display_status(opts.io, x.p, x.u, ds, corr_res, corr_iters, pred_res, opts)

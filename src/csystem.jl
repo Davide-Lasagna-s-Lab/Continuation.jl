@@ -1,42 +1,33 @@
 # Code for the interface of the augmented linear system to solve for each
 # continuation step.
 
-struct CSystem{X, T, F, O, U}
+struct CSystem{X, T, O, U}
+          x::CState{X, T}
          xs::CState{X, T}
-          G::F
+    xs_prev::CState{X, T}
+         xp::CState{X, T}
          Gu::O
          Gp::X
     update!::U
         tmp::X
 
     function CSystem(x::CState{X, T},
-                     G::F,
+                    xs::CState{X, T},
+               xs_prev::CState{X, T},
+                    xp::CState{X, T},
                     Gu::O,
-               update!::U) where {X, T, F, O, U}
-        new{X, T, F, O, U}(zero(x), G, Gu, zero(x.u), update!, zero(x.u))
+                    Gp::X,
+               update!::U) where {X, T, O, U}
+        update!(Gu, x.u, x.p)
+        update!(Gp, x.u, x.p)
+        new{X, T, O, U}(x, xs, xs_prev, xp, Gu, Gp, update!, zero(x.u))
     end
 end
 
-function update!(sys::CSystem{X, T},
-                   b::CState{X, T},
-                   x::CState{X, T},
-                  xs::CState{X, T},
-                  xp::CState{X, T}) where {X, T}
-    # aliases
-    tmp = sys.tmp
-
+function NKRoots.update!(sys::CSystem)
     # update linear operators
-    sys.update!(sys.Gu, x.u, x.p)
-    sys.update!(sys.Gp, x.u, x.p)
-
-    # update tangent direction
-    sys.xs .= xs
-
-    # compute rhs of Newton system
-    b.u  .=  sys.G(x.u, x.p)
-    b.u .*= -1.0
-    tmp  .=  x.u .- xp.u
-    b.p   = -dot(tmp, xs.u) - (x.p - xp.p)*xs.p
+    sys.update!(sys.Gu, sys.x.u, sys.x.p)
+    sys.update!(sys.Gp, sys.x.u, sys.x.p)
 end
 
 Base.:*(sys::CSystem, δx::CState) = mul!(similar(δx), sys, δx)

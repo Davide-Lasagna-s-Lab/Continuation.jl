@@ -35,7 +35,7 @@ end
 
 include("test_cstate.jl")
 include("test_csystem.jl")
+include("test_cresidual.jl")
 include("test_stepsize.jl")
 include("test_predict.jl")
-include("test_correct.jl")
 include("test_continuation.jl")

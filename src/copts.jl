@@ -15,7 +15,13 @@
 
     # correction options
     correct_maxiter::Int  = 10                 # maximum number of GMRES iterations
+    correct_dx_norm_tol::Float64 = 1e-10       # tolerance on correction step size
     correct_rtol::Float64 = 1e-3               # GMRES relative stopping tolerance
+    use_hookstep::Bool    = false              # whether to use Newton-GMRES-hookstep method for corrector step
+    gmres_m::Int          = typemax(Int)       # GMRES restart iterations
+    Δ_init::Float64       = 1.0                # initial trust region radius
+    Δ_max::Float64        = 10^8               # maximum trust region radius
+    Δ_min::Float64        = 10^-8              # minimum trust region radius
 
     # display options
     io::IO                = stdout             # where to print outputs from optimisation
@@ -23,3 +29,15 @@
     correct_verbose::Bool = false              # print GMRES iteration status
     predict_verbose::Bool = false              # printf GMRES iteration status during prediction
 end
+
+_convert_opts(opts) = NKRoots.Options(maxiter        = opts.maxiter,
+                                      verbose        = opts.correct_verbose,
+                                      dx_norm_tol    = opts.correct_dx_norm_tol,
+                                      r_norm_tol     = opts.res_tol,
+                                      gmres_maxiter  = opts.correct_maxiter,
+                                      gmres_rel_rtol = opts.correct_rtol,
+                                      gmres_m        = opts.gmres_m,
+                                      use_hookstep   = opts.use_hookstep,
+                                      Δ_init         = opts.Δ_init,
+                                      Δ_max          = opts.Δ_max,
+                                      Δ_min          = opts.Δ_min)

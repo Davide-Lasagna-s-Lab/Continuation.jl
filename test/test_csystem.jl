@@ -1,19 +1,20 @@
 @testset "Continuation linear system" begin
     # test constructor
     x = FlowContinuation.CState(randn(1), randn())
-    L = FlowContinuation.CSystem(x, G, Gx(zeros(1)), update!)
-    @test L isa FlowContinuation.CSystem{Vector{Float64}, Float64, typeof(G), Gx, typeof(update!)}
+    xs = similar(x)
+    xs_prev = similar(x)
+    xp = similar(x)
+    L = FlowContinuation.CSystem(x, xs, xs_prev, xp, Gx(zeros(1)), randn(1), update!)
+    @test L isa FlowContinuation.CSystem{Vector{Float64}, Float64, Gx, typeof(update!)}
 
     # test update
-    b  = similar(x);
-    xs = similar(x); xs.u[1] = randn(); xs.p = randn()
-    xp = similar(x); xp.u[1] = randn(); xp.p = randn()
-    @test_nowarn FlowContinuation.update!(L, b, x, xs, xp)
+    xs.u[1] = randn(); xs.p = randn()
+    xp.u[1] = randn(); xp.p = randn()
+    @test_nowarn FlowContinuation.update!(L)
     @test L.xs   == xs
+    @test L.xp   == xp
     @test L.Gu.x == x.u
     @test L.Gp   == [1.0]
-    @test b.u    == [-x.p - x.u[1]^2]
-    @test b.p    == -(x.u[1] - xp.u[1])*xs.u[1] - (x.p - xp.p)*xs.p
 
     # test multiplication by continuation state vector
     δx  = similar(x); δx.u[1] = randn(); δx.p = randn()
