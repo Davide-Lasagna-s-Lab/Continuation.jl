@@ -12,6 +12,7 @@ include("cresidual.jl")
 include("stepsize.jl")
 include("copts.jl")
 include("predict.jl")
+include("correct.jl")
 include("output.jl")
 include("continuation.jl")
 

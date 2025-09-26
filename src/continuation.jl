@@ -1,6 +1,5 @@
 # TODO: allow continuation to continue after failing correction
 # TODO: different output if hookstep is used
-# TODO: add back simple corrector method
 
 """
     continuation!
@@ -36,6 +35,7 @@ function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, updat
 
     # form continuation state
     x       = CState(u, p)
+    dx      = zero(x)
     xp      = zero(x)
     xs      = zero(x)
     xs_prev = zero(x)
@@ -58,9 +58,9 @@ function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, updat
     # loop over range of parameter values
     while prng[1] <= x.p <= prng[2]
         # continue solution
-        pred_res, _                   = predict!(L, ds, direction, opts)
+        pred_res, _          = predict!(L, ds, direction, opts)
         x .= xp
-        _, corr_iters, corr_res, _, _ = nkroot!(F, L, x, _convert_opts(opts))
+        corr_res, corr_iters = correct!(F, L, x, dx, opts)
 
         # print current state
         opts.verbose && display_status(opts.io, x.p, x.u, ds, corr_res, corr_iters, pred_res, opts)

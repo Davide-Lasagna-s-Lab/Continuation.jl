@@ -8,8 +8,6 @@
     opts = COpts(predict_verbose = false,
                  ds_init         = rand())
 
-    # TODO: add allocation tests
-
     # call predict method
     for dir in [:forward, :backward]
         @test_nowarn FlowContinuation.predict!(L, opts.ds_init, dir, opts)

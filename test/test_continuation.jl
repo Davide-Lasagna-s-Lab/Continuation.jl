@@ -1,5 +1,5 @@
 @testset "Saddle node continuation  " begin
-    for use_hookstep in [false, true]
+    for use_hookstep in [false, true], use_nkroots in [true, false]
         # construct problem
         x0 = sqrt.([5.0])
         p0 = -5.0
@@ -15,13 +15,14 @@
 
         # continuation options
         opts = COpts(ds_init     = 0.1,
-                    res_tol     = 1e-12,
-                    maxiter     = 10,
-                    callback    = mycallback,
-                    state_func  = u->u[1],
-                    step_method = AdaptiveStepSize(),
-                    verbose     = false,
-                    use_hookstep = use_hookstep
+                    res_tol      = 1e-12,
+                    maxiter      = 10,
+                    callback     = mycallback,
+                    state_func   = u->u[1],
+                    step_method  = AdaptiveStepSize(),
+                    verbose      = false,
+                    use_hookstep = use_hookstep,
+                    use_nkroots  = use_nkroots
                     )
 
         # perform continuation

@@ -10,11 +10,17 @@
     F(out, x)
     @test out.u == [x.p + x.u[1]^2]
     @test out.p == (x.u[1] - xp.u[1])*xs.u[1] + (x.p - xp.p)*xs.p
+    out .= F(x)
+    @test out.u == [x.p + x.u[1]^2]
+    @test out.p == (x.u[1] - xp.u[1])*xs.u[1] + (x.p - xp.p)*xs.p
 
     # test is residual keeps track of updates
     xs.u[1] = randn(); xs.p = randn()
     xp.u[1] = randn(); xp.p = randn()
     F(out, x)
+    @test out.u == [x.p + x.u[1]^2]
+    @test out.p == (x.u[1] - xp.u[1])*xs.u[1] + (x.p - xp.p)*xs.p
+    out .= F(x)
     @test out.u == [x.p + x.u[1]^2]
     @test out.p == (x.u[1] - xp.u[1])*xs.u[1] + (x.p - xp.p)*xs.p
 end
