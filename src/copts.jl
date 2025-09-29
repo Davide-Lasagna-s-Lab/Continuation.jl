@@ -21,12 +21,13 @@
     Δ_init::Float64              = 1.0                # initial trust region radius
     Δ_max::Float64               = 10^8               # maximum trust region radius
     Δ_min::Float64               = 10^-8              # minimum trust region radius
-    use_nkroots::Bool            = true               # use NKRoots.jl package for newton solve in corrector step
+    use_nkroots::Bool            = false              # use NKRoots.jl package for newton solve in corrector step
     use_hookstep::Bool           = false              # use Newton-GMRES-hookstep method for corrector step
 
     # display options
     io::IO                       = stdout             # where to print outputs from optimisation
     verbose::Bool                = false              # print state at each step along continuation
+    printevery::Int              = 1                  # print every `n` iterations
     correct_verbose::Bool        = false              # print GMRES iteration status
     predict_verbose::Bool        = false              # printf GMRES iteration status during prediction
 end

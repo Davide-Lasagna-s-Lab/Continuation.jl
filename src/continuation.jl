@@ -1,5 +1,3 @@
-# TODO: allow continuation to continue after failing correction
-
 """
     continuation!
 
@@ -55,6 +53,7 @@ function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, updat
     opts.verbose && display_status(opts.io, x.p, x.u, ds, corr_res, corr_iters, pred_res, opts)
 
     # loop over range of parameter values
+    it = 1
     while prng[1] <= x.p <= prng[2]
         # continue solution
         pred_res, _          = predict!(L, ds, direction, opts)
@@ -62,7 +61,7 @@ function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, updat
         corr_res, corr_iters = correct!(F, L, x, dx, opts)
 
         # print current state
-        opts.verbose && display_status(opts.io, x.p, x.u, ds, corr_res, corr_iters, pred_res, opts)
+        (opts.verbose && it % opts.printevery == 0) && display_status(opts.io, x.p, x.u, ds, corr_res, corr_iters, pred_res, opts)
 
         # callback
         opts.callback(x.u, x.p) && break
@@ -75,6 +74,7 @@ function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, updat
 
         # update previous tangent direction
         xs_prev .= xs
+        it += 1
     end
 
     return x.u, x.p

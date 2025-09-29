@@ -39,5 +39,8 @@ function _newton_gmres(F, L, x, dx, res_tol, correct_maxiter, rel_rtol, gmres_ma
         iters += 1
     end
 
+    # final update for linear systems
+    update!(L)
+
     return r_norm, iters
 end
