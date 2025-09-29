@@ -27,9 +27,6 @@ parameter range starting from a specific solution and parameter value.
 - general vector broadcasting rules
 """
 function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, update!, opts::COpts=COpts(); direction::Symbol=:forward) where {X}
-    # check if initial point is a solution on the branch
-    norm(G(u, p)) < opts.res_tol || throw(ArgumentError("Starting point is not a solution"))
-
     # form continuation state
     x       = CState(u, p)
     dx      = zero(x)
