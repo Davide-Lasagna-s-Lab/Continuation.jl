@@ -14,16 +14,15 @@
         end
 
         # continuation options
-        opts = COpts(ds_init     = 0.1,
-                    res_tol      = 1e-12,
-                    maxiter      = 10,
-                    callback     = mycallback,
-                    state_func   = u->u[1],
-                    step_method  = AdaptiveStepSize(),
-                    verbose      = false,
-                    use_hookstep = use_hookstep,
-                    use_nkroots  = use_nkroots
-                    )
+        opts = COpts(ds_init         = 0.1,
+                     res_tol         = 1e-12,
+                     callback        = mycallback,
+                     state_func      = u->u[1],
+                     step_method     = AdaptiveStepSize(),
+                     verbose         = false,
+                     use_hookstep    = use_hookstep,
+                     use_nkroots     = use_nkroots
+                     )
 
         # perform continuation
         continuation!(x0, p0, (-5, 1), G, Gx([1.0]), [1.0], update!, opts, direction=:forward)

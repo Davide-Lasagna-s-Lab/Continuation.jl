@@ -1,5 +1,4 @@
 # TODO: allow continuation to continue after failing correction
-# TODO: different output if hookstep is used
 
 """
     continuation!
@@ -69,7 +68,7 @@ function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, updat
         opts.callback(x.u, x.p) && break
 
         # check if correction iterations maximum
-        corr_iters > opts.maxiter && throw(error("Correction step failed to converge!"))
+        corr_iters > opts.correct_maxiter && throw(error("Correction step failed to converge!"))
 
         # update step size
         ds = update_step_size(ds, opts.step_method, corr_iters)

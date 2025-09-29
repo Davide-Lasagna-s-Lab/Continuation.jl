@@ -11,8 +11,7 @@
 
     for dir in [:forward, :backward], use_nkroots in [false, true]
         # continuation options
-        opts = COpts(maxiter         = 10,
-                     predict_verbose = false,
+        opts = COpts(predict_verbose = false,
                      correct_verbose = false,
                      ds_init         = 0.5,
                      res_tol         = 1e-12,

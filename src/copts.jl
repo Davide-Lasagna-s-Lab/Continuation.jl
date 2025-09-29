@@ -1,10 +1,7 @@
 # Options for continuation computation.
 
-# TODO: rename for better sense
 @with_kw struct COpts{F1, F2, S<:StepMethod}
     # continuation options
-    maxiter::Int                 = 5                  # maximum number of Newton iterations
-    res_tol::Float64             = 1e-16              # residual tolerance for nonlinear solution
     callback::F1                 = (u, p)->false      # user-defined callback function
     state_func::F2               = u->norm(u)^2/2     # tracked state of function during continuation
     step_method::S               = ConstantStepSize() # method used to determine step size at each iteration
@@ -15,15 +12,17 @@
     predict_rtol::Float64        = 1e-12              # GMRES relative stopping tolerance for prediction
 
     # correction options
-    correct_maxiter::Int         = 10                 # maximum number of GMRES iterations
+    res_tol::Float64             = 1e-16              # residual tolerance for nonlinear solution
+    correct_maxiter::Int         = 5                  # maximum number of Newton iterations
     correct_dx_norm_tol::Float64 = 1e-10              # tolerance on correction step size
-    correct_rtol::Float64        = 1e-3               # GMRES relative stopping tolerance
-    use_hookstep::Bool           = false              # whether to use Newton-GMRES-hookstep method for corrector step
+    gmres_rtol::Float64          = 1e-3               # GMRES relative stopping tolerance
+    gmres_maxiter::Int           = 10                 # maximum number of GMRES iterations
     gmres_m::Int                 = typemax(Int)       # GMRES restart iterations
     Δ_init::Float64              = 1.0                # initial trust region radius
     Δ_max::Float64               = 10^8               # maximum trust region radius
     Δ_min::Float64               = 10^-8              # minimum trust region radius
     use_nkroots::Bool            = true               # use NKRoots.jl package for newton solve in corrector step
+    use_hookstep::Bool           = false              # use Newton-GMRES-hookstep method for corrector step
 
     # display options
     io::IO                       = stdout             # where to print outputs from optimisation
@@ -32,12 +31,12 @@
     predict_verbose::Bool        = false              # printf GMRES iteration status during prediction
 end
 
-_convert_opts(opts) = NKRoots.Options(maxiter        = opts.maxiter,
+_convert_opts(opts) = NKRoots.Options(maxiter        = opts.correct_maxiter,
                                       verbose        = opts.correct_verbose,
                                       dx_norm_tol    = opts.correct_dx_norm_tol,
                                       r_norm_tol     = opts.res_tol,
-                                      gmres_maxiter  = opts.correct_maxiter,
-                                      gmres_rel_rtol = opts.correct_rtol,
+                                      gmres_maxiter  = opts.gmres_maxiter,
+                                      gmres_rel_rtol = opts.gmres_rtol,
                                       gmres_m        = opts.gmres_m,
                                       use_hookstep   = opts.use_hookstep,
                                       Δ_init         = opts.Δ_init,
