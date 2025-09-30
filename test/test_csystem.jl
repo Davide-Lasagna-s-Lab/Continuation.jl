@@ -20,6 +20,8 @@
     δx  = similar(x); δx.u[1] = randn(); δx.p = randn()
     out = similar(x)
     @test_nowarn mul!(out, L, δx)
+    fun(out, L, dx) = @allocated mul!(out, L, dx)
+    @test fun(similar(x), L, δx) == 0
     @test out.u[1] == 2*x.u[1]*δx.u[1] + 1.0*δx.p
     @test out.p    == xs.u[1]*δx.u[1] + xs.p*δx.p
 end

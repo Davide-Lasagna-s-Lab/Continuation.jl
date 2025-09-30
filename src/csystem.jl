@@ -8,7 +8,6 @@ struct CSystem{X, T, O}
          xp::CState{X, T}
          Gu::O
          Gp::X
-        tmp::X
 
     function CSystem(x::CState{X, T},
                     xs::CState{X, T},
@@ -18,7 +17,7 @@ struct CSystem{X, T, O}
                     Gp::X) where {X, T, O}
         update!(Gu, x.u, x.p)
         update!(Gp, x.u, x.p)
-        new{X, T, O}(x, xs, xs_prev, xp, Gu, Gp, zero(x.u))
+        new{X, T, O}(x, xs, xs_prev, xp, Gu, Gp)
     end
 end
 
@@ -36,13 +35,10 @@ function LinearAlgebra.mul!(out::CState{X, T},
     xs  = sys.xs
     Gu  = sys.Gu
     Gp  = sys.Gp
-    tmp = sys.tmp
 
     # compute linearised recurrence condition
-    mul!(tmp, Gu, δx.u)
-    out.u .= tmp
-    tmp .= Gp.*δx.p
-    out.u .+= tmp
+    mul!(out.u, Gu, δx.u)
+    out.u .+= Gp.*δx.p
 
     # compute normality condition
     out.p = dot(xs, δx)

@@ -23,4 +23,10 @@
     out .= F(x)
     @test out.u == [x.p + x.u[1]^2]
     @test out.p == (x.u[1] - xp.u[1])*xs.u[1] + (x.p - xp.p)*xs.p
+
+    # test allocation
+    fun1(out, x) = @allocated F(out, x)
+    fun2(x)      = @allocated F(x)
+    @test fun1(out, x) == 0
+    @test fun2(x)      == 0
 end
