@@ -1,14 +1,13 @@
 # Code for the interface of the augmented linear system to solve for each
 # continuation step.
 
-struct CSystem{X, T, O, U}
+struct CSystem{X, T, O}
           x::CState{X, T}
          xs::CState{X, T}
     xs_prev::CState{X, T}
          xp::CState{X, T}
          Gu::O
          Gp::X
-    update!::U
         tmp::X
 
     function CSystem(x::CState{X, T},
@@ -16,18 +15,17 @@ struct CSystem{X, T, O, U}
                xs_prev::CState{X, T},
                     xp::CState{X, T},
                     Gu::O,
-                    Gp::X,
-               update!::U) where {X, T, O, U}
+                    Gp::X) where {X, T, O}
         update!(Gu, x.u, x.p)
         update!(Gp, x.u, x.p)
-        new{X, T, O, U}(x, xs, xs_prev, xp, Gu, Gp, update!, zero(x.u))
+        new{X, T, O}(x, xs, xs_prev, xp, Gu, Gp, zero(x.u))
     end
 end
 
 function NKRoots.update!(sys::CSystem)
     # update linear operators
-    sys.update!(sys.Gu, sys.x.u, sys.x.p)
-    sys.update!(sys.Gp, sys.x.u, sys.x.p)
+    update!(sys.Gu, sys.x.u, sys.x.p)
+    update!(sys.Gp, sys.x.u, sys.x.p)
 end
 
 Base.:*(sys::CSystem, δx::CState) = mul!(similar(δx), sys, δx)

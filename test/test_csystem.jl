@@ -4,8 +4,8 @@
     xs = similar(x)
     xs_prev = similar(x)
     xp = similar(x)
-    L = FlowContinuation.CSystem(x, xs, xs_prev, xp, Gx(zeros(1)), randn(1), update!)
-    @test L isa FlowContinuation.CSystem{Vector{Float64}, Float64, Gx, typeof(update!)}
+    L = FlowContinuation.CSystem(x, xs, xs_prev, xp, Gx(zeros(1)), randn(1))
+    @test L isa FlowContinuation.CSystem{Vector{Float64}, Float64, Gx}
 
     # test update
     xs.u[1] = randn(); xs.p = randn()

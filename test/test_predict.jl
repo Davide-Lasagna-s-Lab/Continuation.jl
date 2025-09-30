@@ -4,7 +4,7 @@
     xs   = similar(x)
     xs_prev = similar(x)
     xp   = similar(x)
-    L = FlowContinuation.CSystem(x, xs, xs_prev, xp, Gx(copy(x.u)), ones(1), update!)
+    L = FlowContinuation.CSystem(x, xs, xs_prev, xp, Gx(copy(x.u)), ones(1))
     opts = COpts(predict_verbose = false,
                  ds_init         = rand())
 

@@ -7,7 +7,7 @@
     xp      = similar(xi)
     dx      = similar(xi)
     F       = FlowContinuation.CResidual(xs, xp, G)
-    L       = FlowContinuation.CSystem(xf, xs, xs_prev, xp, Gx(copy(xi.u)), ones(1), update!)
+    L       = FlowContinuation.CSystem(xf, xs, xs_prev, xp, Gx(copy(xi.u)), ones(1))
 
     for dir in [:forward, :backward], use_nkroots in [false, true]
         # continuation options

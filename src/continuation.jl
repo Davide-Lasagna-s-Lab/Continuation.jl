@@ -13,7 +13,6 @@ parameter range starting from a specific solution and parameter value.
 - `Gu::Any`: gradient of the residual w.r.t. the solution `u`, required
              implemented mul! method
 - `Gp::X`: gradient of the residual w.r.t. the parameter `p`
-- `update!::Any`: update methods for Gu and Gp for the Newton solution
 - `opts::COpts`: continuation options
 - `direction::Symbol=:forward`: parameter direction for the continuation
 
@@ -25,8 +24,10 @@ parameter range starting from a specific solution and parameter value.
 - `getindex(::X, ::Int)->eltype(X)`
 - `setindex!(::X, val, ::Int)->eltype(X)`
 - general vector broadcasting rules
+- operators `Gu` and `Gp` should extend the `update!` method for their specific
+  types
 """
-function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, update!, opts::COpts=COpts(); direction::Symbol=:forward) where {X}
+function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, opts::COpts=COpts(); direction::Symbol=:forward) where {X}
     # form continuation state
     x       = CState(u, p)
     dx      = zero(x)
@@ -39,7 +40,7 @@ function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, updat
 
     # construct augmented linear system
     F = CResidual(xs, xp, G)
-    L = CSystem(x, xs, xs_prev, xp, Gu, Gp, update!)
+    L = CSystem(x, xs, xs_prev, xp, Gu, Gp)
 
     # callback
     opts.callback(x.u, x.p) && return x.u, x.p

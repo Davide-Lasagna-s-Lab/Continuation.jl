@@ -22,12 +22,12 @@ function LinearAlgebra.mul!(out::Vector{Float64},
 end
 
 # update methods for linear operators
-function update!(L::Gx, x::Vector{Float64}, ::Float64)
+function FlowContinuation.update!(L::Gx, x::Vector{Float64}, ::Float64)
     L.x[1] = x[1]
     return L
 end
 
-function update!(Gr::Vector{Float64}, ::Vector{Float64}, ::Float64)
+function FlowContinuation.update!(Gr::Vector{Float64}, ::Vector{Float64}, ::Float64)
     Gr[1] = 1.0
     return Gr
 end
