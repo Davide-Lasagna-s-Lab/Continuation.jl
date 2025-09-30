@@ -18,6 +18,7 @@
     gmres_rtol::Float64          = 1e-3               # GMRES relative stopping tolerance
     gmres_maxiter::Int           = 10                 # maximum number of GMRES iterations
     gmres_m::Int                 = typemax(Int)       # GMRES restart iterations
+    gmres_min_step::Float64      = 1e-6               # GMRES minimum step tolerance
     Δ_init::Float64              = 1.0                # initial trust region radius
     Δ_max::Float64               = 10^8               # maximum trust region radius
     Δ_min::Float64               = 10^-8              # minimum trust region radius
@@ -39,6 +40,7 @@ _convert_opts(opts) = NKRoots.Options(maxiter        = opts.correct_maxiter,
                                       gmres_maxiter  = opts.gmres_maxiter,
                                       gmres_rel_rtol = opts.gmres_rtol,
                                       gmres_m        = opts.gmres_m,
+                                      min_step       = opts.gmres_min_step,
                                       use_hookstep   = opts.use_hookstep,
                                       Δ_init         = opts.Δ_init,
                                       Δ_max          = opts.Δ_max,
