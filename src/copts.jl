@@ -2,7 +2,7 @@
 
 @with_kw struct COpts{F1, F2, S<:StepMethod}
     # continuation options
-    callback::F1                 = (u, p)->false      # user-defined callback function
+    callback::F1                 = (u, p)->false      # user-defined callback(u, p) or callback(u, p, dir); true stops the branch
     state_func::F2               = u->norm(u)^2/2     # tracked state of function during continuation
     step_method::S               = ConstantStepSize() # method used to determine step size at each iteration
     ds_init::Float64             = 1.0                # initial step size along continuation curve

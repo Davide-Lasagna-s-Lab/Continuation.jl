@@ -3,7 +3,9 @@ const header = "+-----------+------------+----------+----------+-------+--------
                "|     p     |    K(u)    |    Δs    |   ||e||  | iters |  pred_res |\n"*
                "+-----------+------------+----------+----------+-------+-----------+\n"
 
-display_header(io::IO) = (print(header); flush(io))
+display_header(io::IO) = (print(io, header); flush(io))
+
+display_direction(io::IO, dir::ContinuationDirection) = (println(io, "Direction: ", nameof(typeof(dir))); flush(io))
 
 
 # ~~~ Display State ~~~

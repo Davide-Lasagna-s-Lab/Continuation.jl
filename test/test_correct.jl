@@ -9,7 +9,7 @@
     F       = Continuation.CResidual(xs, xp, G)
     L       = Continuation.CSystem(xf, xs, xs_prev, xp, Gx(copy(xi.u)), ones(1))
 
-    for dir in [:forward, :backward], use_nkroots in [false, true]
+    for dir in (Forward(), Backward()), use_nkroots in [false, true]
         # continuation options
         opts = COpts(predict_verbose = false,
                      correct_verbose = false,

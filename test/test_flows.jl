@@ -108,3 +108,20 @@ end
         @test maximum(abs, Ts .- 2π) < 1e-7
     end
 end
+
+@testset "Hopf bidirectional        " begin
+    μ0 = 1.0
+    u  = MVector(([1.0, 0.0], [-1.0, 0.0]), 2π)
+    μs, rs, Ts = Float64[], Float64[], Float64[]
+    opts = COpts(; ds_init       = 0.1,
+                   res_tol       = 1e-11,
+                   gmres_rtol    = 1e-12,
+                   gmres_maxiter = 10,
+                   callback      = (u, μ) -> (push!(μs, μ); push!(rs, norm(u.x[1]));
+                                              push!(Ts, u.d[1]); false))
+    out = continuation!(u, μ0, (0.4, 2.0), hopf_operators(μ0), opts; direction=Bidirectional())
+
+    @test out.forward[2] > 2.0 && out.backward[2] < 0.4
+    @test maximum(abs, rs .- sqrt.(μs)) < 1e-7
+    @test maximum(abs, Ts .- 2π) < 1e-7
+end

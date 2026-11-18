@@ -8,6 +8,7 @@ import Flows, NKSearch
 import NKSearch: MVector
 
 export continuation!, COpts, ConstantStepSize, AdaptiveStepSize
+export ContinuationDirection, Forward, Backward, Bidirectional
 export MVector, FlowOperators
 
 include("cstate.jl")
@@ -15,6 +16,7 @@ include("csystem.jl")
 include("cresidual.jl")
 include("stepsize.jl")
 include("copts.jl")
+include("direction.jl")
 include("predict.jl")
 include("correct.jl")
 include("output.jl")

@@ -1,6 +1,6 @@
 # Predictor step for pseudo-arclength continuation
 
-function predict!(L, ds, direction, opts)
+function predict!(L, ds, dir::OneWay, opts)
     # aliases
     x       = L.x
     xs      = L.xs
@@ -9,18 +9,18 @@ function predict!(L, ds, direction, opts)
     Gu      = L.Gu
     Gp      = L.Gp
 
-    # check continuation direction
-    direction === :forward && (Gp .*= -1.0)
+    # the tangent solves Gu⋅xs.u = −s⋅Gp with xs.p = s
+    s = _sign(dir)
+    s > 0 && (Gp .*= -1.0)
 
     # solve for tangent direction
     _, res, iters = GMRES.gmres!(xs.u, Gu, Gp, rel_rtol=opts.predict_rtol,
                                                 maxiter=opts.predict_maxiter,
                                                 verbose=opts.predict_verbose)
 
-    # update for continuation direction
-    direction === :forward  && (Gp   .*= -1.0)
-    direction === :forward  && (xs.p   =  1.0)
-    direction === :backward && (xs.p   = -1.0)
+    # restore Gp and set the parameter component of the tangent
+    s > 0 && (Gp .*= -1.0)
+    xs.p = s
 
     # normalise
     mag = norm(xs)
