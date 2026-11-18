@@ -33,8 +33,15 @@ the step is tried again from the last point with the step given by the step meth
 raised, and a [`ConstantStepSize`](@ref) raises an error at once. Only accepted points
 are passed to the callback. A branch also ends after `opts.max_steps` points.
 
+A step that leaves `prng` is corrected onto the boundary it crossed, with the parameter
+fixed at the boundary value, and that point ends the branch. If that correction does not
+converge, for example at a fold on the boundary, the branch ends at its last point inside
+`prng` with a warning. Arclengths, and so the step sizes, are measured in the inner
+product `opts.arclength` (see [`ArclengthNorm`](@ref)).
+
 # Returns
-- `(u, p)`, the last point of the branch, for `Forward()` and `Backward()`
+- `(u, p)`, the last point of the branch, on the boundary of `prng` if the branch left
+  it, for `Forward()` and `Backward()`
 - `(forward = (u, p), backward = (u, p))`, the last points of both branches, for
   `Bidirectional()`; `u` then holds the last point of the backward branch
 
@@ -62,9 +69,11 @@ function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, opts:
     xs_prev = zero(x)
 
     # construct augmented linear system
-    F = CResidual(xs, xp, G)
-    L = CSystem(x, xs, xs_prev, xp, Gu, Gp)
+    F = CResidual(xs, xp, G, opts.arclength)
+    L = CSystem(x, xs, xs_prev, xp, Gu, Gp, opts.arclength)
 
+    prng[1] <= p <= prng[2] ||
+        throw(ArgumentError("the starting parameter p = $p lies outside the range $prng"))
     _check_step_method(opts.step_method, opts)
     0 < opts.ds_min <= opts.ds_init <= opts.ds_max || throw(ArgumentError(
         "the step sizes must satisfy 0 < ds_min <= ds_init <= ds_max, got " *
@@ -99,7 +108,9 @@ end
 # points have been found. `report_start` sets whether the starting point is passed to the
 # callback. A step whose correction does not converge, or that turns by more than
 # `max_angle(opts.step_method)`, is rejected and tried again from the last point with the
-# step given by `reject_step`.
+# step given by `reject_step`. A step that leaves `prng` is corrected onto the boundary it
+# crossed, with the parameter fixed there, and that point ends the branch; if that
+# correction fails, the branch ends at the last point inside `prng` with a warning.
 function _branch!(F, L, x, dx, ws, prng, dir::OneWay, opts, report_start::Bool)
     sm = opts.step_method
     ds = opts.ds_init
@@ -139,7 +150,7 @@ function _branch!(F, L, x, dx, ws, prng, dir::OneWay, opts, report_start::Bool)
             reason = @sprintf("correction did not converge, ‖r‖ = %.3e after %d iterations",
                               corr_res, corr_iters)
         else
-            θ = _turning_angle(dx, x, last, xs)
+            θ = _turning_angle(opts.arclength, dx, x, last, xs)
             θ > max_angle(sm) &&
                 (reason = @sprintf("turning angle %.3g exceeds %.3g", θ, max_angle(sm)))
         end
@@ -155,6 +166,20 @@ function _branch!(F, L, x, dx, ws, prng, dir::OneWay, opts, report_start::Bool)
             continue
         end
 
+        # a step that leaves the range is corrected onto the boundary it crossed
+        on_boundary = !(prng[1] <= x.p <= prng[2])
+        if on_boundary
+            pb = clamp(x.p, prng[1], prng[2])
+            corr_res, corr_iters, converged = _correct_onto_boundary!(F, L, x, dx, pb, opts)
+            if !converged
+                @warn "the correction onto the boundary p = $pb of the range did not " *
+                      "converge, ‖r‖ = $corr_res after $corr_iters iterations; the branch " *
+                      "ends at the last point inside the range, p = $(last.p)"
+                x .= last
+                break
+            end
+        end
+
         steps += 1
 
         # print current state
@@ -162,6 +187,7 @@ function _branch!(F, L, x, dx, ws, prng, dir::OneWay, opts, report_start::Bool)
 
         # callback
         _callback(opts.callback, x.u, x.p, dir) && break
+        on_boundary && break
 
         # accept the point
         xs_prev .= xs
@@ -172,12 +198,26 @@ function _branch!(F, L, x, dx, ws, prng, dir::OneWay, opts, report_start::Bool)
     return x
 end
 
-# angle between the tangent `xs` and the secant from `last` to `x`, using `tmp` as workspace
-function _turning_angle(tmp, x, last, xs)
+# angle, in the arclength inner product, between the tangent `xs` and the secant from `last`
+# to `x`, using `tmp` as workspace
+function _turning_angle(arclength, tmp, x, last, xs)
     tmp .= x .- last
-    n = norm(tmp)
+    n = _anorm(arclength, tmp)
     n > 0 || return float(π)
-    return acos(clamp(dot(tmp, xs)/(n*norm(xs)), -1.0, 1.0))
+    return acos(clamp(_adot(arclength, tmp, xs)/(n*_anorm(arclength, xs)), -1.0, 1.0))
+end
+
+# Correct `x` onto the branch with the parameter fixed at `pb`, starting from `x` with its
+# parameter set to `pb`. The border (0, 1) of the pseudo-arclength system turns its
+# normality condition into p = pb. Overwrites the tangent `L.xs` and the prediction
+# `L.xp`, so it ends a branch.
+function _correct_onto_boundary!(F, L, x, dx, pb, opts)
+    xs, xp = L.xs, L.xp
+    xs.u .= zero.(xs.u)
+    xs.p  = 1
+    x.p   = pb
+    xp   .= x
+    return correct!(F, L, x, dx, opts)
 end
 
 """

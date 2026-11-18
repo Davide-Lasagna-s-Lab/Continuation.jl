@@ -7,7 +7,8 @@
 #
 # whose border `xs` is the tangent at the previous point, or (0, ±1) at the first point
 # of a branch. The system is non-singular at folds, where `Gu` is singular, and
-# ⟨xs, τ⟩ = 1 keeps the orientation of the branch. `xs` is overwritten with τ/‖τ‖ and
+# ⟨xs, τ⟩ = 1 keeps the orientation of the branch. The inner product and norm are those
+# of the arclength `L.arclength`. `xs` is overwritten with τ/‖τ‖ and
 # the prediction `L.xp` with x + ds⋅xs. `rhs` is used as workspace.
 function predict!(L, rhs, ds, opts)
     x  = L.x
@@ -23,7 +24,7 @@ function predict!(L, rhs, ds, opts)
                                              maxiter=opts.predict_maxiter,
                                              verbose=opts.predict_verbose)
 
-    xs .= xp ./ norm(xp)
+    xs .= xp ./ _anorm(L.arclength, xp)
     xp .= x .+ ds.*xs
 
     return res, iters

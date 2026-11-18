@@ -9,9 +9,11 @@ import NKSearch: MVector
 
 export continuation!, COpts, ConstantStepSize, AdaptiveStepSize
 export ContinuationDirection, Forward, Backward, Bidirectional
+export ArclengthNorm, UnweightedArclength, WeightedArclength
 export MVector, FlowOperators
 
 include("cstate.jl")
+include("arclength.jl")
 include("csystem.jl")
 include("cresidual.jl")
 include("stepsize.jl")

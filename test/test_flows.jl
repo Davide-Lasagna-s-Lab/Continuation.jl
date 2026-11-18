@@ -103,7 +103,7 @@ end
                                                   push!(Ts, u.d[1]); false))
         continuation!(u, μ0, (0.4, 2.0), hopf_operators(μ0; exact), opts)
 
-        @test length(μs) > 10 && μs[end] > 2.0
+        @test length(μs) > 10 && μs[end] ≈ 2.0
         @test maximum(abs, rs .- sqrt.(μs)) < 1e-7
         @test maximum(abs, Ts .- 2π) < 1e-7
     end
@@ -121,7 +121,7 @@ end
                                               push!(Ts, u.d[1]); false))
     out = continuation!(u, μ0, (0.4, 2.0), hopf_operators(μ0), opts; direction=Bidirectional())
 
-    @test out.forward[2] > 2.0 && out.backward[2] < 0.4
+    @test out.forward[2] ≈ 2.0 && out.backward[2] ≈ 0.4
     @test maximum(abs, rs .- sqrt.(μs)) < 1e-7
     @test maximum(abs, Ts .- 2π) < 1e-7
 end

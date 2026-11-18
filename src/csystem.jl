@@ -1,22 +1,24 @@
 # Code for the interface of the augmented linear system to solve for each
 # continuation step.
 
-struct CSystem{X, T, O}
+struct CSystem{X, T, O, A<:ArclengthNorm}
           x::CState{X, T}
          xs::CState{X, T}
     xs_prev::CState{X, T}
          xp::CState{X, T}
          Gu::O
          Gp::X
+  arclength::A
 
     function CSystem(x::CState{X, T},
                     xs::CState{X, T},
                xs_prev::CState{X, T},
                     xp::CState{X, T},
                     Gu::O,
-                    Gp::X) where {X, T, O}
+                    Gp::X,
+             arclength::A=UnweightedArclength()) where {X, T, O, A<:ArclengthNorm}
         update_linearisation!(Gu, Gp, x.u, x.p)
-        new{X, T, O}(x, xs, xs_prev, xp, Gu, Gp)
+        new{X, T, O, A}(x, xs, xs_prev, xp, Gu, Gp, arclength)
     end
 end
 
@@ -53,7 +55,7 @@ function LinearAlgebra.mul!(out::CState{X, T},
     out.u .+= Gp.*δx.p
 
     # compute normality condition
-    out.p = dot(xs, δx)
+    out.p = _adot(sys.arclength, xs, δx)
 
     return out
 end
