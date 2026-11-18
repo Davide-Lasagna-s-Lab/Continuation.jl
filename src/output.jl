@@ -15,3 +15,7 @@ function display_status(io::IO, p, u, ds, corr_res, corr_iters, pred_res, opts::
     flush(io)
     return nothing
 end
+
+display_rejection(io::IO, p, ds, reason) = (@printf(io, "| step rejected at p = % 5.2e with ds = %2.2e: %s\n", p, ds, reason); flush(io))
+
+display_max_steps(io::IO, max_steps) = (println(io, "maximum number of steps, $max_steps, reached"); flush(io))

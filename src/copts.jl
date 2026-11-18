@@ -6,13 +6,16 @@
     state_func::F2               = u->norm(u)^2/2     # tracked state of function during continuation
     step_method::S               = ConstantStepSize() # method used to determine step size at each iteration
     ds_init::Float64             = 1.0                # initial step size along continuation curve
+    ds_min::Float64              = 1e-6*ds_init       # smallest step size; a rejection below it raises an error
+    ds_max::Float64              = 10*ds_init         # largest step size
+    max_steps::Int               = 10_000             # maximum number of points on each branch
 
     # prediction options
     predict_maxiter::Int         = 100                # maximum number of iterations to solve for tangent direciton
     predict_rtol::Float64        = 1e-12              # GMRES relative stopping tolerance for prediction
 
     # correction options
-    res_tol::Float64             = 1e-16              # residual tolerance for nonlinear solution
+    res_tol::Float64             = 1e-10              # absolute tolerance on the norm of the residual of a corrected point
     correct_maxiter::Int         = 5                  # maximum number of Newton iterations
     correct_dx_norm_tol::Float64 = 1e-10              # tolerance on correction step size
     gmres_rtol::Float64          = 1e-3               # GMRES relative stopping tolerance

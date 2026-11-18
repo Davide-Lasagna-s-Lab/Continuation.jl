@@ -1,36 +1,29 @@
 # Predictor step for pseudo-arclength continuation
 
-function predict!(L, ds, dir::OneWay, opts)
-    # aliases
-    x       = L.x
-    xs      = L.xs
-    xs_prev = L.xs_prev
-    xp      = L.xp
-    Gu      = L.Gu
-    Gp      = L.Gp
+# Tangent to the branch at `L.x`, from the bordered system
+#
+#     [Gu  Gp] [τu]   [0]
+#     [ xsᵀ  ] [τp] = [1],
+#
+# whose border `xs` is the tangent at the previous point, or (0, ±1) at the first point
+# of a branch. The system is non-singular at folds, where `Gu` is singular, and
+# ⟨xs, τ⟩ = 1 keeps the orientation of the branch. `xs` is overwritten with τ/‖τ‖ and
+# the prediction `L.xp` with x + ds⋅xs. `rhs` is used as workspace.
+function predict!(L, rhs, ds, opts)
+    x  = L.x
+    xs = L.xs
+    xp = L.xp
 
-    # the tangent solves Gu⋅xs.u = −s⋅Gp with xs.p = s
-    s = _sign(dir)
-    s > 0 && (Gp .*= -1.0)
+    rhs.u .= zero.(rhs.u)
+    rhs.p  = 1
 
-    # solve for tangent direction
-    _, res, iters = GMRES.gmres!(xs.u, Gu, Gp, rel_rtol=opts.predict_rtol,
-                                                maxiter=opts.predict_maxiter,
-                                                verbose=opts.predict_verbose)
+    # solve for the tangent in `xp`, so that the border `xs` is unchanged during the solve
+    xp .= xs
+    _, res, iters = GMRES.gmres!(xp, L, rhs, rel_rtol=opts.predict_rtol,
+                                             maxiter=opts.predict_maxiter,
+                                             verbose=opts.predict_verbose)
 
-    # restore Gp and set the parameter component of the tangent
-    s > 0 && (Gp .*= -1.0)
-    xs.p = s
-
-    # normalise
-    mag = norm(xs)
-    xs.u ./= mag
-    xs.p  /= mag
-
-    # check if tangent space is in the correct direction
-    dot(xs, xs_prev) < 0 && (xs .*= -1.0)
-
-    # compute predicted continuation
+    xs .= xp ./ norm(xp)
     xp .= x .+ ds.*xs
 
     return res, iters

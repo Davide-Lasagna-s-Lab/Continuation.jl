@@ -2,10 +2,11 @@
     # construct problem
     xi      = Continuation.CState([1.0], -1.0)
     xf      = copy(xi)
-    xs      = similar(xi)
-    xs_prev = similar(xi)
-    xp      = similar(xi)
-    dx      = similar(xi)
+    xs      = zero(xi)
+    xs_prev = zero(xi)
+    xp      = zero(xi)
+    dx      = zero(xi)
+    rhs     = zero(xi)
     F       = Continuation.CResidual(xs, xp, G)
     L       = Continuation.CSystem(xf, xs, xs_prev, xp, Gx(copy(xi.u)), ones(1))
 
@@ -19,8 +20,12 @@
                      )
 
         # correct onto continuation curve
-        Continuation.predict!(L, opts.ds_init, dir, opts)
-        Continuation.correct!(F, L, xf, dx, opts)
+        xf .= xi; Continuation.update!(L)
+        xs.u .= 0; xs.p = Continuation._sign(dir)
+        Continuation.predict!(L, rhs, opts.ds_init, opts)
+        xf .= xp
+        _, _, converged = Continuation.correct!(F, L, xf, dx, opts)
+        @test converged
 
         # test orthogonality with predicted direction
         tmp1  = similar(xi); tmp2  = similar(xi)

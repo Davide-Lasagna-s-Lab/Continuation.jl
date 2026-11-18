@@ -24,6 +24,15 @@ the branch, as `callback(u, p, dir)` if it has a method for three arguments, whe
 starting point is reported once, and a callback that returns `true` ends only the branch
 on which it was called.
 
+Each step predicts along the tangent to the branch, from a bordered system that is
+non-singular at folds, and corrects onto the branch with Newton's method. A point is
+accepted when the norm of its residual is below `opts.res_tol` and the angle between the
+tangent and the secant to it does not exceed `max_angle` of `opts.step_method`. Otherwise
+the step is tried again from the last point with the step given by the step method: an
+[`AdaptiveStepSize`](@ref) shrinks it, down to `opts.ds_min`, below which an error is
+raised, and a [`ConstantStepSize`](@ref) raises an error at once. Only accepted points
+are passed to the callback. A branch also ends after `opts.max_steps` points.
+
 # Returns
 - `(u, p)`, the last point of the branch, for `Forward()` and `Backward()`
 - `(forward = (u, p), backward = (u, p))`, the last points of both branches, for
@@ -56,36 +65,51 @@ function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, opts:
     F = CResidual(xs, xp, G)
     L = CSystem(x, xs, xs_prev, xp, Gu, Gp)
 
-    return _run!(dir, F, L, x, dx, prng, opts)
+    _check_step_method(opts.step_method, opts)
+    0 < opts.ds_min <= opts.ds_init <= opts.ds_max || throw(ArgumentError(
+        "the step sizes must satisfy 0 < ds_min <= ds_init <= ds_max, got " *
+        "ds_min = $(opts.ds_min), ds_init = $(opts.ds_init), ds_max = $(opts.ds_max)"))
+
+    # workspace: the last accepted point and the right-hand side of the tangent solve
+    ws = (last = zero(x), rhs = zero(x))
+
+    return _run!(dir, F, L, x, dx, ws, prng, opts)
 end
 
-_run!(dir::OneWay, F, L, x, dx, prng, opts) =
-    (_branch!(F, L, x, dx, prng, dir, opts, true); (x.u, x.p))
+_run!(dir::OneWay, F, L, x, dx, ws, prng, opts) =
+    (_branch!(F, L, x, dx, ws, prng, dir, opts, true); (x.u, x.p))
 
-function _run!(::Bidirectional, F, L, x, dx, prng, opts)
+function _run!(::Bidirectional, F, L, x, dx, ws, prng, opts)
     u0, p0 = copy(x.u), x.p
 
-    _branch!(F, L, x, dx, prng, Forward(), opts, true)
+    _branch!(F, L, x, dx, ws, prng, Forward(), opts, true)
     fwd = (copy(x.u), x.p)
 
-    # restart from the starting point with no previous tangent, so that the direction
-    # of the first tangent is that of `Backward()`
+    # restart from the starting point
     x.u .= u0
     x.p  = p0
-    L.xs      .= zero.(L.xs)
-    L.xs_prev .= zero.(L.xs_prev)
     update!(L)
 
-    _branch!(F, L, x, dx, prng, Backward(), opts, false)
+    _branch!(F, L, x, dx, ws, prng, Backward(), opts, false)
     return (forward = fwd, backward = (x.u, x.p))
 end
 
-# Trace one branch from `x`, which is updated in place, until the parameter leaves `prng`
-# or the callback returns `true`. `report_start` sets whether the starting point is
-# passed to the callback.
-function _branch!(F, L, x, dx, prng, dir::OneWay, opts, report_start::Bool)
+# Trace one branch from `x`, which is updated in place and must be linearised about by
+# `L`, until the parameter leaves `prng`, the callback returns `true` or `opts.max_steps`
+# points have been found. `report_start` sets whether the starting point is passed to the
+# callback. A step whose correction does not converge, or that turns by more than
+# `max_angle(opts.step_method)`, is rejected and tried again from the last point with the
+# step given by `reject_step`.
+function _branch!(F, L, x, dx, ws, prng, dir::OneWay, opts, report_start::Bool)
+    sm = opts.step_method
     ds = opts.ds_init
-    xs, xs_prev = L.xs, L.xs_prev
+    xs, xs_prev, last = L.xs, L.xs_prev, ws.last
+
+    # the border of the first tangent solve sets the direction
+    xs.u .= zero.(xs.u)
+    xs.p  = _sign(dir)
+    xs_prev .= xs
+    last    .= x
 
     # callback
     report_start && _callback(opts.callback, x.u, x.p, dir) && return x
@@ -97,32 +121,63 @@ function _branch!(F, L, x, dx, prng, dir::OneWay, opts, report_start::Bool)
         display_status(opts.io, x.p, x.u, ds, 0.0, 0, 0.0, opts)
     end
 
-    # loop over range of parameter values
-    it = 1
+    steps = 0
     while prng[1] <= x.p <= prng[2]
-        # continue solution
-        pred_res, _          = predict!(L, ds, dir, opts)
+        if steps >= opts.max_steps
+            opts.verbose && display_max_steps(opts.io, opts.max_steps)
+            break
+        end
+
+        # predict along the tangent and correct onto the branch
+        pred_res, _ = predict!(L, ws.rhs, ds, opts)
         x .= L.xp
-        corr_res, corr_iters = correct!(F, L, x, dx, opts)
+        corr_res, corr_iters, converged = correct!(F, L, x, dx, opts)
+
+        # reject a step that did not converge or that turned too far
+        reason = nothing
+        if !converged
+            reason = @sprintf("correction did not converge, ‖r‖ = %.3e after %d iterations",
+                              corr_res, corr_iters)
+        else
+            θ = _turning_angle(dx, x, last, xs)
+            θ > max_angle(sm) &&
+                (reason = @sprintf("turning angle %.3g exceeds %.3g", θ, max_angle(sm)))
+        end
+        if reason !== nothing
+            opts.verbose && display_rejection(opts.io, last.p, ds, reason)
+            ds = reject_step(ds, sm, "$reason, at p = $(last.p)")
+            ds < opts.ds_min && error("step size $ds is below ds_min = $(opts.ds_min) " *
+                                      "at p = $(last.p): $reason")
+            # predict again from the last point, with its tangent as border
+            x  .= last
+            xs .= xs_prev
+            update!(L)
+            continue
+        end
+
+        steps += 1
 
         # print current state
-        (opts.verbose && it % opts.printevery == 0) && display_status(opts.io, x.p, x.u, ds, corr_res, corr_iters, pred_res, opts)
+        (opts.verbose && steps % opts.printevery == 0) && display_status(opts.io, x.p, x.u, ds, corr_res, corr_iters, pred_res, opts)
 
         # callback
         _callback(opts.callback, x.u, x.p, dir) && break
 
-        # check if correction iterations maximum
-        corr_iters > opts.correct_maxiter && throw(error("Correction step failed to converge!"))
-
-        # update step size
-        ds = update_step_size(ds, opts.step_method, corr_iters)
-
-        # update previous tangent direction
+        # accept the point
         xs_prev .= xs
-        it += 1
+        last    .= x
+        ds = clamp(update_step_size(ds, sm, corr_iters), opts.ds_min, opts.ds_max)
     end
 
     return x
+end
+
+# angle between the tangent `xs` and the secant from `last` to `x`, using `tmp` as workspace
+function _turning_angle(tmp, x, last, xs)
+    tmp .= x .- last
+    n = norm(tmp)
+    n > 0 || return float(π)
+    return acos(clamp(dot(tmp, xs)/(n*norm(xs)), -1.0, 1.0))
 end
 
 """

@@ -94,3 +94,58 @@ end
     continuation!([sqrt(-p0)], p0, (-5, 1), G, Gx([1.0]), [1.0], opts; direction=Bidirectional())
     @test count(==(p0), ps) == 1 && maximum(ps) > -0.1 && minimum(ps) < -5
 end
+
+@testset "Step control              " begin
+    x0(p) = [sqrt(-p)]
+
+    # the shrink rule of an adaptive step must be reachable
+    @test_throws "upper_bound = 5 must be smaller than correct_maxiter = 5" continuation!(
+        x0(-2.0), -2.0, (-5, 1), G, Gx([1.0]), [1.0],
+        COpts(; step_method=AdaptiveStepSize(upper_bound=5), correct_maxiter=5))
+    @test_throws "0 < ds_min <= ds_init <= ds_max" continuation!(
+        x0(-2.0), -2.0, (-5, 1), G, Gx([1.0]), [1.0], COpts(; ds_init=1.0, ds_max=0.5))
+
+    # a correction that cannot converge is detected and never reported, by both correctors
+    for use_nkroots in (false, true)
+        ps   = Float64[]
+        opts = COpts(; ds_init=0.1, res_tol=1e-300, correct_maxiter=1, use_nkroots,
+                       callback=(x, p) -> (push!(ps, p); false))
+        @test_throws "step rejected with the constant step size" continuation!(
+            x0(-2.0), -2.0, (-5, 1), G, Gx([1.0]), [1.0], opts)
+        @test ps == [-2.0]
+    end
+
+    # an adaptive step is halved down to ds_min before it gives up
+    io   = IOBuffer()
+    opts = COpts(; ds_init=0.1, res_tol=1e-300, correct_maxiter=1, verbose=true, io,
+                   step_method=AdaptiveStepSize(lower_bound=0, upper_bound=0))
+    @test_throws "below ds_min" continuation!(x0(-2.0), -2.0, (-5, 1), G, Gx([1.0]), [1.0], opts)
+    @test count("step rejected", String(take!(io))) == ceil(Int, log2(1e6))
+
+    # a large step is cut back where the branch turns, and the fold is passed
+    for use_nkroots in (false, true)
+        pts  = Tuple{Float64, Float64}[]
+        io   = IOBuffer()
+        opts = COpts(; ds_init=1.5, res_tol=1e-12, verbose=true, io, use_nkroots,
+                       step_method=AdaptiveStepSize(),
+                       callback=(x, p) -> (push!(pts, (x[1], p)); false))
+        continuation!(x0(-5.0), -5.0, (-5, 1), G, Gx([1.0]), [1.0], opts)
+        @test occursin("turning angle", String(take!(io)))
+        @test all(t -> abs(t[1]^2 + t[2]) < 1e-12, pts)
+        @test pts[end][1] < 0 && pts[end][2] < -5
+
+        # the secant to each point is within max_angle of the tangent at the point before
+        for k in 1:length(pts)-1
+            (xa, pa), (xb, pb) = pts[k], pts[k+1]
+            τ   = [1.0, -2xa]
+            sec = [xb - xa, pb - pa]
+            @test abs(dot(τ, sec))/(norm(τ)*norm(sec)) >= cos(π/12) - 1e-6
+        end
+    end
+
+    # a branch ends after max_steps points
+    ps   = Float64[]
+    opts = COpts(; ds_init=0.1, res_tol=1e-12, max_steps=3, callback=(x, p) -> (push!(ps, p); false))
+    continuation!(x0(-2.0), -2.0, (-5, 1), G, Gx([1.0]), [1.0], opts)
+    @test length(ps) == 4
+end
