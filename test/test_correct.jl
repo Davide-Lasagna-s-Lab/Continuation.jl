@@ -1,13 +1,13 @@
 @testset "Correction step           " begin
     # construct problem
-    xi      = FlowContinuation.CState([1.0], -1.0)
+    xi      = Continuation.CState([1.0], -1.0)
     xf      = copy(xi)
     xs      = similar(xi)
     xs_prev = similar(xi)
     xp      = similar(xi)
     dx      = similar(xi)
-    F       = FlowContinuation.CResidual(xs, xp, G)
-    L       = FlowContinuation.CSystem(xf, xs, xs_prev, xp, Gx(copy(xi.u)), ones(1))
+    F       = Continuation.CResidual(xs, xp, G)
+    L       = Continuation.CSystem(xf, xs, xs_prev, xp, Gx(copy(xi.u)), ones(1))
 
     for dir in [:forward, :backward], use_nkroots in [false, true]
         # continuation options
@@ -19,8 +19,8 @@
                      )
 
         # correct onto continuation curve
-        FlowContinuation.predict!(L, opts.ds_init, dir, opts)
-        FlowContinuation.correct!(F, L, xf, dx, opts)
+        Continuation.predict!(L, opts.ds_init, dir, opts)
+        Continuation.correct!(F, L, xf, dx, opts)
 
         # test orthogonality with predicted direction
         tmp1  = similar(xi); tmp2  = similar(xi)

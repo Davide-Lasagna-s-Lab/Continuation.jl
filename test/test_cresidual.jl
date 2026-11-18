@@ -1,9 +1,9 @@
 @testset "Continuation residual     " begin
     # construct residual
-    x = FlowContinuation.CState(randn(1), randn())
+    x = Continuation.CState(randn(1), randn())
     xs = zero(x); xs.u[1] = randn(); xs.p = randn()
     xp = zero(x); xp.u[1] = randn(); xp.p = randn()
-    F = FlowContinuation.CResidual(xs, xp, G)
+    F = Continuation.CResidual(xs, xp, G)
 
     # test correct value
     out = similar(x)

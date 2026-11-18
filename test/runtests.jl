@@ -2,7 +2,9 @@ using Test
 
 using LinearAlgebra
 
-using FlowContinuation
+using Continuation
+
+import Flows
 
 
 # residual function
@@ -22,12 +24,12 @@ function LinearAlgebra.mul!(out::Vector{Float64},
 end
 
 # update methods for linear operators
-function FlowContinuation.update!(L::Gx, x::Vector{Float64}, ::Float64)
+function Continuation.update!(L::Gx, x::Vector{Float64}, ::Float64)
     L.x[1] = x[1]
     return L
 end
 
-function FlowContinuation.update!(Gr::Vector{Float64}, ::Vector{Float64}, ::Float64)
+function Continuation.update!(Gr::Vector{Float64}, ::Vector{Float64}, ::Float64)
     Gr[1] = 1.0
     return Gr
 end
@@ -40,3 +42,4 @@ include("test_stepsize.jl")
 include("test_predict.jl")
 include("test_correct.jl")
 include("test_continuation.jl")
+include("test_flows.jl")

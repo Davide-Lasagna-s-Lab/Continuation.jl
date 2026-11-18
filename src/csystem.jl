@@ -15,16 +15,28 @@ struct CSystem{X, T, O}
                     xp::CState{X, T},
                     Gu::O,
                     Gp::X) where {X, T, O}
-        update!(Gu, x.u, x.p)
-        update!(Gp, x.u, x.p)
+        update_linearisation!(Gu, Gp, x.u, x.p)
         new{X, T, O}(x, xs, xs_prev, xp, Gu, Gp)
     end
 end
 
 function NKRoots.update!(sys::CSystem)
     # update linear operators
-    update!(sys.Gu, sys.x.u, sys.x.p)
-    update!(sys.Gp, sys.x.u, sys.x.p)
+    update_linearisation!(sys.Gu, sys.Gp, sys.x.u, sys.x.p)
+end
+
+"""
+    update_linearisation!(Gu, Gp, u, p)
+
+Linearise the residual about `(u, p)`: update its Jacobian `Gu` with respect to the state
+and its derivative `Gp` with respect to the parameter. The default calls `update!(Gu, u, p)`
+and then `update!(Gp, u, p)`. Operators that compute `Gp` together with `Gu` extend this
+method instead.
+"""
+function update_linearisation!(Gu, Gp, u, p)
+    update!(Gu, u, p)
+    update!(Gp, u, p)
+    return nothing
 end
 
 Base.:*(sys::CSystem, δx::CState) = mul!(similar(δx), sys, δx)

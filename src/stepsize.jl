@@ -1,6 +1,6 @@
 # ~~~ Abstract interface for step size ~~~
 abstract type StepMethod end
-update_step_size(ds, ::StepMethod, iters) = throw(error("update method not implemented for $(typeof(sm))"))
+update_step_size(ds, sm::StepMethod, iters) = error("update method not implemented for $(typeof(sm))")
 
 
 # ~~~ Constant step size ~~~

@@ -25,7 +25,7 @@ parameter range starting from a specific solution and parameter value.
 - `setindex!(::X, val, ::Int)->eltype(X)`
 - general vector broadcasting rules
 - operators `Gu` and `Gp` should extend the `update!` method for their specific
-  types
+  types, or `Gu` should extend [`update_linearisation!`](@ref) to update both
 """
 function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, opts::COpts=COpts(); direction::Symbol=:forward) where {X}
     # form continuation state
@@ -76,4 +76,20 @@ function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, opts:
     end
 
     return x.u, x.p
+end
+
+"""
+    continuation!(u::MVector, p::Real, prng::NTuple{2, Real}, ops::FlowOperators,
+                  opts::COpts=COpts(); direction::Symbol=:forward)
+
+Continue the periodic orbit, or relative periodic orbit, `u` at parameter `p` through the
+parameter range `prng`, using the flow propagators `ops` (see [`FlowOperators`](@ref)).
+The residual, its Jacobian and its parameter derivative are those of the
+multiple-shooting problem (see [`shooting_operators`](@ref)), and the continuation is
+that of the generic method. `u` is updated in place.
+"""
+function continuation!(u::MVector, p::Real, prng::NTuple{2, Real}, ops::FlowOperators,
+                       opts::COpts=COpts(); direction::Symbol=:forward)
+    G, Gu, Gp = shooting_operators(u, p, ops)
+    return continuation!(u, Float64(p), prng, G, Gu, Gp, opts; direction)
 end

@@ -1,16 +1,16 @@
 @testset "Continuation linear system" begin
     # test constructor
-    x = FlowContinuation.CState(randn(1), randn())
+    x = Continuation.CState(randn(1), randn())
     xs = similar(x)
     xs_prev = similar(x)
     xp = similar(x)
-    L = FlowContinuation.CSystem(x, xs, xs_prev, xp, Gx(zeros(1)), randn(1))
-    @test L isa FlowContinuation.CSystem{Vector{Float64}, Float64, Gx}
+    L = Continuation.CSystem(x, xs, xs_prev, xp, Gx(zeros(1)), randn(1))
+    @test L isa Continuation.CSystem{Vector{Float64}, Float64, Gx}
 
     # test update
     xs.u[1] = randn(); xs.p = randn()
     xp.u[1] = randn(); xp.p = randn()
-    @test_nowarn FlowContinuation.update!(L)
+    @test_nowarn Continuation.update!(L)
     @test L.xs   == xs
     @test L.xp   == xp
     @test L.Gu.x == x.u
