@@ -221,17 +221,62 @@ function _correct_onto_boundary!(F, L, x, dx, pb, opts)
 end
 
 """
-    continuation!(u::MVector, p::Real, prng::NTuple{2, Real}, ops::FlowOperators,
-                  opts::COpts=COpts(); direction=Forward())
+    continuation!(u::MVector, p::Real, prng::NTuple{2, Real}, G::Flows.Flow, L::Flows.Flow, F,
+                  opts::COpts=COpts(); direction=Forward(), S=nothing, dS=nothing, Lp=nothing,
+                  δp=1e-6, ϵT=1e-6, fd_order=2, row_order=:ashtari)
 
 Continue the periodic orbit, or relative periodic orbit, `u` at parameter `p` through the
-parameter range `prng`, using the flow propagators `ops` (see [`FlowOperators`](@ref)).
-The residual, its Jacobian and its parameter derivative are those of the
-multiple-shooting problem (see [`shooting_operators`](@ref)), and the continuation is
-that of the generic method. `u` is updated in place.
+parameter range `prng`, from the flow propagators of the dynamical system. The residual, its
+Jacobian and its parameter derivative are those of the multiple-shooting problem, and the
+continuation is that of the generic method. `u` is updated in place.
+
+The parameter of each copy of the propagators is set with `Flows.set_param!`, which calls
+`Flows.set_param!(term, p)` on every term of the flow. Define that method for the types of the
+terms of your equations; see the documentation of `Flows.set_param!`.
+
+# Arguments
+- `G`: nonlinear flow. `G(x, (0, t))` advances `x` in place by `t`.
+- `L`: linearised flow. `L(Flows.couple(x, y), (0, t))` advances the base state `x` and
+  the perturbation `y` in place.
+- `F`: right-hand side of the governing equations. `F(out, x)` overwrites `out` with the
+  time derivative at `x` and returns `out`. It fixes the temporal phase of the orbit through
+  the condition ⟨f(x₁), δx₁⟩ = 0, so it need not follow changes of the parameter.
+
+# Keyword arguments
+- `direction`, as for the generic method.
+- `S`, `dS`: spatial shift `S(x, s)`, which shifts `x` by `s` in place, and its generator
+  `dS(out, x)`, which overwrites and returns `out` with the derivative of `S(x, s)` with
+  respect to `s` at `s = 0`. Pass both for a relative periodic orbit and neither for a
+  periodic orbit.
+- `Lp`: linearised flow forced by the derivative of the right-hand side with respect to
+  the parameter, called as `L`. Started from a zero perturbation, it gives the exact
+  derivative of the flow with respect to the parameter. Without it, that derivative is
+  a forward finite difference with step `δp`.
+- `δp`: step of the finite difference in the parameter.
+- `ϵT`, `fd_order`: time step and order (`1`, forward, or `2`, centred) of the finite
+  difference that gives the derivative of the end point of a segment with respect to its
+  duration.
+- `row_order`: arrangement of the rows of the shooting residual and Jacobian, `:ashtari`
+  or `:regular`, as in NKSearch.jl.
+
+The residual and Jacobian are those of `NKSearch.IterSolCache`, with the sign of the
+residual reversed to match the generic method. The dynamics must be autonomous: every
+segment is integrated from time zero.
 """
-function continuation!(u::MVector, p::Real, prng::NTuple{2, Real}, ops::FlowOperators,
-                       opts::COpts=COpts(); direction=Forward())
-    G, Gu, Gp = shooting_operators(u, p, ops)
-    return continuation!(u, Float64(p), prng, G, Gu, Gp, opts; direction)
+function continuation!(u::MVector, p::Real, prng::NTuple{2, Real}, G::Flows.Flow, L::Flows.Flow, F,
+                       opts::COpts=COpts(); direction=Forward(), S=nothing, dS=nothing,
+                       Lp=nothing, δp::Real=1e-6, ϵT::Real=1e-6, fd_order::Integer=2,
+                       row_order::Symbol=:ashtari)
+    ops = FlowOperators(G, L, F; S, dS, Lp, δp, ϵT, fd_order, row_order)
+    R, Ru, Rp = shooting_operators(u, p, ops)
+    return continuation!(u, Float64(p), prng, R, Ru, Rp, opts; direction)
 end
+
+# Propagators `G` and `L` with an `F` of the type of `u` match both the generic method, which
+# takes the parameter derivative of the residual in that place, and the flow method, which takes
+# the right-hand side of the equations there.
+continuation!(u::X, p::Real, prng::NTuple{2, Real}, G::Flows.Flow, L::Flows.Flow, F::X,
+              opts::COpts=COpts(); kwargs...) where {X<:MVector} =
+    throw(ArgumentError("continuation! was given the flow propagators G and L with an F of the " *
+                        "type of the state u: F must be the right-hand side of the equations, " *
+                        "called as F(out, x)"))

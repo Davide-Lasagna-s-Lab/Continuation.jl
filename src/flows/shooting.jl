@@ -33,7 +33,7 @@ function _evaluate!(c::ShootingCache{X, N, NS}, u::MVector{X, N, NS}, p::Real) w
     c.valid && c.p == p && _same_point(c.isc.z0, u) && return c
     c.valid = false
     for G in c.isc.Gs
-        c.ops.set_param!(G, p)
+        Flows.set_param!(G, p)
     end
     NKSearch.update!(c.isc, c.res, u, c.ops.nkopts)
     c.res .= .-c.res
@@ -84,17 +84,17 @@ function NKRoots.update!(J::ShootingJacobian{X, N, NS}, u::MVector{X, N, NS}, p:
     Gp = J.Gp
     @sync for i in 1:N
         Threads.@spawn begin
-            ops.set_param!(b.Ls[i], p)
+            Flows.set_param!(b.Ls[i], p)
             gp = Gp.x[_row(i, N, ro)]
             J.tmp[i] .= u.x[i]
             if ops.Lp === nothing
-                ops.set_param!(a.Gs[i], p + ops.δp)
+                Flows.set_param!(a.Gs[i], p + ops.δp)
                 a.Gs[i](J.tmp[i], (0, τ))
-                ops.set_param!(a.Gs[i], p)
+                Flows.set_param!(a.Gs[i], p)
                 NS == 2 && i == N && ops.S(J.tmp[i], u.d[2])
                 gp .= (J.tmp[i] .- a.xT[i])./ops.δp
             else
-                ops.set_param!(c.Lps[i], p)
+                Flows.set_param!(c.Lps[i], p)
                 gp .= 0
                 c.Lps[i](Flows.couple(J.tmp[i], gp), (0, τ))
                 NS == 2 && i == N && ops.S(gp, u.d[2])

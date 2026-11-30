@@ -28,25 +28,40 @@ function (h::HopfLin)(t, x, dxdt, v, dvdt)
     return dvdt
 end
 
+Flows.set_param!(h::Hopf, μ) = (h.μ = μ; h)
+Flows.set_param!(h::HopfLin, μ) = (h.μ = μ; h)
+
 hopf_rotate!(x, s) = (c = cos(s); sn = sin(s); x .= (c*x[1] - sn*x[2], sn*x[1] + c*x[2]); x)
 hopf_generator!(out, x) = (out .= (-x[2], x[1]); out)
 
-function hopf_operators(μ; Δt=1e-3, shift=false, exact=false, kwargs...)
+# the propagators and keyword arguments of the flow method of `continuation!`
+function hopf_flows(μ; Δt=1e-3, shift=false, exact=false, kwargs...)
     G  = Flows.flow(Hopf(μ), Flows.RK4(zeros(2)), Flows.TimeStepConstant(Δt))
     lin(forced) = Flows.flow(Flows.couple(Hopf(μ), HopfLin(μ, forced)),
                              Flows.RK4(Flows.couple(zeros(2), zeros(2))),
                              Flows.TimeStepConstant(Δt))
-    set_param!(ϕ, p) = (for g in (ϕ.sys.g isa Flows.Coupled ? ϕ.sys.g : (ϕ.sys.g,)); g.μ = p; end; ϕ)
     F(out, x) = Hopf(μ)(0, x, out)
-    return FlowOperators(G, lin(false), F, set_param!;
-                         S  = shift ? hopf_rotate!   : nothing,
-                         dS = shift ? hopf_generator! : nothing,
-                         Lp = exact ? lin(true) : nothing, kwargs...)
+    kw = (; S  = shift ? hopf_rotate!   : nothing,
+            dS = shift ? hopf_generator! : nothing,
+            Lp = exact ? lin(true) : nothing, kwargs...)
+    return (G, lin(false), F), kw
+end
+
+# the same, as the operators of the multiple-shooting problem
+function hopf_operators(μ; kwargs...)
+    (G, L, F), kw = hopf_flows(μ; kwargs...)
+    return Continuation.FlowOperators(G, L, F; kw...)
 end
 
 @testset "Flow operators: arguments " begin
-    @test_throws "pass both the shift `S` and its generator `dS`, or neither" FlowOperators(
-        nothing, nothing, nothing, nothing; S=hopf_rotate!)
+    @test_throws "pass both the shift `S` and its generator `dS`, or neither" Continuation.FlowOperators(
+        nothing, nothing, nothing; S=hopf_rotate!)
+    (G, L, F), _ = hopf_flows(0.5)
+    @test_throws "pass both the shift `S` and its generator `dS`, or neither" continuation!(
+        MVector((randn(2),), 1.0), 0.5, (0.4, 2.0), G, L, F; S=hopf_rotate!)
+    u = MVector((randn(2),), 1.0)
+    @test_throws "F must be the right-hand side of the equations" continuation!(
+        u, 0.5, (0.4, 2.0), G, L, copy(u))
     @test_throws "must be given" Continuation.shooting_operators(
         MVector((randn(2),), 1.0, 0.1), 0.5, hopf_operators(0.5))
     @test_throws "the state must have a shift" Continuation.shooting_operators(
@@ -101,7 +116,8 @@ end
                        use_nkroots,
                        callback      = (u, μ) -> (push!(μs, μ); push!(rs, norm(u.x[1]));
                                                   push!(Ts, u.d[1]); false))
-        continuation!(u, μ0, (0.4, 2.0), hopf_operators(μ0; exact), opts)
+        (G, L, F), kw = hopf_flows(μ0; exact)
+        continuation!(u, μ0, (0.4, 2.0), G, L, F, opts; kw...)
 
         @test length(μs) > 10 && μs[end] ≈ 2.0
         @test maximum(abs, rs .- sqrt.(μs)) < 1e-7
@@ -119,7 +135,8 @@ end
                    gmres_maxiter = 10,
                    callback      = (u, μ) -> (push!(μs, μ); push!(rs, norm(u.x[1]));
                                               push!(Ts, u.d[1]); false))
-    out = continuation!(u, μ0, (0.4, 2.0), hopf_operators(μ0), opts; direction=Bidirectional())
+    (G, L, F), kw = hopf_flows(μ0)
+    out = continuation!(u, μ0, (0.4, 2.0), G, L, F, opts; direction=Bidirectional(), kw...)
 
     @test out.forward[2] ≈ 2.0 && out.backward[2] ≈ 0.4
     @test maximum(abs, rs .- sqrt.(μs)) < 1e-7

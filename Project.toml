@@ -1,6 +1,6 @@
 name = "Continuation"
 uuid = "a88878f4-81de-4718-8ef2-0d5b47c6289d"
-version = "0.1.0"
+version = "0.2.0"
 authors = ["Thomas Burton <tburton5572@gmail.com>"]
 
 [deps]
@@ -13,7 +13,7 @@ Parameters = "d96e819e-fc66-5662-9728-84c9c7592b0a"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 
 [compat]
-Flows = "1"
+Flows = "1.1"
 GMRES = "0.0.1"
 LinearAlgebra = "1"
 NKRoots = "0.2"
