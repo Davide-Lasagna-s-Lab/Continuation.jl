@@ -6,8 +6,7 @@
     xp   = zero(x)
     rhs  = zero(x)
     L = Continuation.CSystem(x, xs, xs_prev, xp, Gx(copy(x.u)), ones(1))
-    opts = COpts(predict_verbose = false,
-                 ds_init         = rand())
+    opts = COpts(ds_init = rand())
 
     for s in (1.0, -1.0)
         # the border (0, s) of the first step sets the sign of the parameter step

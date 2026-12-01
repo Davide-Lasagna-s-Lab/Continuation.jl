@@ -19,7 +19,6 @@
                      callback        = mycallback,
                      state_func      = u->u[1],
                      step_method     = AdaptiveStepSize(),
-                     verbose         = false,
                      use_hookstep    = use_hookstep,
                      use_nkroots     = use_nkroots
                      )
@@ -118,21 +117,21 @@ end
     end
 
     # an adaptive step is halved down to ds_min before it gives up
-    io   = IOBuffer()
-    opts = COpts(; ds_init=0.1, res_tol=1e-300, correct_maxiter=1, verbose=true, io,
+    opts = COpts(; ds_init=0.1, res_tol=1e-300, correct_maxiter=1, verbosity=1,
                    step_method=AdaptiveStepSize(lower_bound=0, upper_bound=0))
-    @test_throws "below ds_min" continuation!(x0(-2.0), -2.0, (-5, 1), G, Gx([1.0]), [1.0], opts)
-    @test count("step rejected", String(take!(io))) == ceil(Int, log2(1e6))
+    out = capture_stdout() do
+        @test_throws "below ds_min" continuation!(x0(-2.0), -2.0, (-5, 1), G, Gx([1.0]), [1.0], opts)
+    end
+    @test count("step rejected", out) == ceil(Int, log2(1e6))
 
     # a large step is cut back where the branch turns, and the fold is passed
     for use_nkroots in (false, true)
         pts  = Tuple{Float64, Float64}[]
-        io   = IOBuffer()
-        opts = COpts(; ds_init=1.5, res_tol=1e-12, verbose=true, io, use_nkroots,
+        opts = COpts(; ds_init=1.5, res_tol=1e-12, verbosity=1, use_nkroots,
                        step_method=AdaptiveStepSize(),
                        callback=(x, p) -> (push!(pts, (x[1], p)); false))
-        continuation!(x0(-5.0), -5.0, (-5, 1), G, Gx([1.0]), [1.0], opts)
-        @test occursin("turning angle", String(take!(io)))
+        out = capture_stdout(() -> continuation!(x0(-5.0), -5.0, (-5, 1), G, Gx([1.0]), [1.0], opts))
+        @test occursin("turning angle", out)
         @test all(t -> abs(t[1]^2 + t[2]) < 1e-12, pts)
         @test pts[end][1] < 0 && pts[end][2] ≈ -5
 
@@ -236,4 +235,46 @@ end
     u, p = @test_logs (:warn, r"boundary p = -1.0") continuation!(
         [sqrt(2.0)], -2.0, (-5, -1), Gnan, Gx([1.0]), [1.0], opts)
     @test p < -1 && p == ps[end] && u[1] ≈ sqrt(-p)
+end
+
+@testset "Verbosity                 " begin
+    x0(p) = [sqrt(-p)]
+    run(verbosity; use_nkroots=false, printevery=1) = capture_stdout() do
+        opts = COpts(; ds_init=0.1, res_tol=1e-12, verbosity, use_nkroots, printevery)
+        continuation!(x0(-2.0), -2.0, (-5, -1), G, Gx([1.0]), [1.0], opts)
+    end
+    # the status lines of the steps, which start with the parameter value
+    status(out) = filter(l -> occursin(r"^\| [ -]\d", l), split(out, '\n'))
+
+    @test run(0) == ""
+
+    out1 = run(1)
+    n    = length(status(out1))
+    @test occursin("Direction: Forward", out1) && occursin("|     p     |", out1)
+    @test n > 3
+    @test !occursin("correction", out1) && !occursin("prediction", out1) && !occursin("GMRES It.", out1)
+
+    # printevery thins the status lines at verbosity 1 only, after the starting point's
+    @test length(status(run(1; printevery=2))) == 1 + (n - 1) ÷ 2
+    for use_nkroots in (false, true)
+        out2 = run(2; printevery=2, use_nkroots)
+        @test status(out2) == status(out1)
+        @test occursin(use_nkroots ? "| iter  | gmres_it |" : r"correction   0: ‖r‖ = \S+\n\|   correction   1: ‖r‖ = \S+, GMRES", out2)
+        @test !occursin("GMRES It.", out2)
+        # each step reports its prediction, before its correction
+        @test occursin(r"\|   prediction    : GMRES \d+ its, rel. res \S+\n", out2)
+        use_nkroots || @test occursin(r"prediction    : .+\n\|   correction   0", out2)
+
+        out3 = run(3; use_nkroots)
+        @test status(out3) == status(out1)
+        # the prediction's line follows its GMRES table
+        @test occursin(r"\d+  \| \S+\n\|   prediction    : GMRES", out3)
+        # the starting residual of a correction comes before its first GMRES solve
+        use_nkroots || @test occursin(r"correction   0: ‖r‖ = \S+\n\+-+\+-+\+\n\| GMRES It\.", out3)
+    end
+
+    for v in (-1, 4)
+        @test_throws "verbosity must be 0, 1, 2 or 3, got $v" continuation!(
+            x0(-2.0), -2.0, (-5, -1), G, Gx([1.0]), [1.0], COpts(; verbosity=v))
+    end
 end

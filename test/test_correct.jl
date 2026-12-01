@@ -12,9 +12,7 @@
 
     for dir in (Forward(), Backward()), use_nkroots in [false, true]
         # continuation options
-        opts = COpts(predict_verbose = false,
-                     correct_verbose = false,
-                     ds_init         = 0.5,
+        opts = COpts(ds_init         = 0.5,
                      res_tol         = 1e-12,
                      use_nkroots     = use_nkroots
                      )

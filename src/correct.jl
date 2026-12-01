@@ -13,30 +13,34 @@ function correct!(F, L, x, dx, opts)
                                                 opts.correct_maxiter,
                                                 opts.gmres_rtol,
                                                 opts.gmres_maxiter,
-                                                opts.correct_verbose)
+                                                opts.verbosity)
     end
 
     return res, iters, res < opts.res_tol
 end
 
 # Newton-GMRES with at most `correct_maxiter` updates of `x`. Returns the norm of the
-# residual at the returned `x` and the number of updates.
-function _newton_gmres(F, L, x, dx, res_tol, correct_maxiter, rel_rtol, gmres_maxiter, verbose)
+# residual at the returned `x` and the number of updates. Prints each iteration at
+# `verbosity` 2 and above, and the GMRES iterations at 3.
+function _newton_gmres(F, L, x, dx, res_tol, correct_maxiter, rel_rtol, gmres_maxiter, verbosity)
     iters  = 0
     r      = F(x)
     r_norm = norm(r)
+    verbosity >= 2 && display_correction(iters, r_norm)
     while r_norm >= res_tol && iters < correct_maxiter
         update!(L)
 
         dx .*= 0.0
-        GMRES.gmres!(dx, L, r, rel_rtol=rel_rtol,
-                               maxiter=gmres_maxiter,
-                               verbose=verbose)
+        _, gmres_res, gmres_iters = GMRES.gmres!(dx, L, r, rel_rtol=rel_rtol,
+                                                           maxiter=gmres_maxiter,
+                                                           verbose=verbosity >= 3)
         x .-= dx
         iters += 1
+        gmres_rel_res = gmres_res/r_norm
 
         r      = F(x)
         r_norm = norm(r)
+        verbosity >= 2 && display_correction(iters, r_norm, gmres_iters, gmres_rel_res)
     end
 
     # linearise about the returned x for the next prediction

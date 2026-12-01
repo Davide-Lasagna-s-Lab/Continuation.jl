@@ -26,19 +26,19 @@
     Δ_init::Float64              = 1.0                   # initial trust region radius
     Δ_max::Float64               = 10^8                  # maximum trust region radius
     Δ_min::Float64               = 10^-8                 # minimum trust region radius
-    use_nkroots::Bool            = false                 # use NKRoots.jl package for newton solve in corrector step
+    use_nkroots::Bool            = true                  # use NKRoots.jl package for newton solve in corrector step
     use_hookstep::Bool           = false                 # use Newton-GMRES-hookstep method for corrector step
 
-    # display options
-    io::IO                       = stdout                # where to print outputs from optimisation
-    verbose::Bool                = false                 # print state at each step along continuation
-    printevery::Int              = 1                     # print every `n` iterations
-    correct_verbose::Bool        = false                 # print GMRES iteration status
-    predict_verbose::Bool        = false                 # printf GMRES iteration status during prediction
+    # display options, printed to stdout; each verbosity level adds to the one below:
+    # 0 nothing, 1 a status line per step, 2 the status of each correction iteration,
+    # 3 the GMRES iterations of the correction and the prediction
+    verbosity::Int               = 0                     # verbosity level, 0 to 3
+    printevery::Int              = 1                     # print every `n` steps at verbosity 1
 end
 
 _convert_opts(opts) = NKRoots.Options(maxiter        = opts.correct_maxiter,
-                                      verbose        = opts.correct_verbose,
+                                      verbose        = opts.verbosity >= 2,
+                                      gmres_verbose  = opts.verbosity >= 3,
                                       dx_norm_tol    = opts.correct_dx_norm_tol,
                                       r_norm_tol     = opts.res_tol,
                                       gmres_maxiter  = opts.gmres_maxiter,

@@ -33,6 +33,12 @@ the step is tried again from the last point with the step given by the step meth
 raised, and a [`ConstantStepSize`](@ref) raises an error at once. Only accepted points
 are passed to the callback. A branch also ends after `opts.max_steps` points.
 
+`opts.verbosity` sets what is printed to stdout, each level adding to the one below:
+0 nothing; 1 the direction, a status line for every `opts.printevery`-th step, and each
+rejected step; 2 the status line of every step and the residual at each Newton iteration
+of the correction (the NKRoots table with `opts.use_nkroots`); 3 the GMRES iterations of
+the correction and of the prediction.
+
 A step that leaves `prng` is corrected onto the boundary it crossed, with the parameter
 fixed at the boundary value, and that point ends the branch. If that correction does not
 converge, for example at a fold on the boundary, the branch ends at its last point inside
@@ -75,6 +81,8 @@ function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, opts:
     prng[1] <= p <= prng[2] ||
         throw(ArgumentError("the starting parameter p = $p lies outside the range $prng"))
     _check_step_method(opts.step_method, opts)
+    0 <= opts.verbosity <= 3 ||
+        throw(ArgumentError("verbosity must be 0, 1, 2 or 3, got $(opts.verbosity)"))
     0 < opts.ds_min <= opts.ds_init <= opts.ds_max || throw(ArgumentError(
         "the step sizes must satisfy 0 < ds_min <= ds_init <= ds_max, got " *
         "ds_min = $(opts.ds_min), ds_init = $(opts.ds_init), ds_max = $(opts.ds_max)"))
@@ -126,21 +134,21 @@ function _branch!(F, L, x, dx, ws, prng, dir::OneWay, opts, report_start::Bool)
     report_start && _callback(opts.callback, x.u, x.p, dir) && return x
 
     # print header and initial status
-    if opts.verbose
-        display_direction(opts.io, dir)
-        display_header(opts.io)
-        display_status(opts.io, x.p, x.u, ds, 0.0, 0, 0.0, opts)
+    if opts.verbosity >= 1
+        display_direction(dir)
+        display_header()
+        display_status(x.p, x.u, ds, 0.0, 0, 0.0, 0, opts)
     end
 
     steps = 0
     while prng[1] <= x.p <= prng[2]
         if steps >= opts.max_steps
-            opts.verbose && display_max_steps(opts.io, opts.max_steps)
+            opts.verbosity >= 1 && display_max_steps(opts.max_steps)
             break
         end
 
         # predict along the tangent and correct onto the branch
-        pred_res, _ = predict!(L, ws.rhs, ds, opts)
+        pred_res, pred_iters = predict!(L, ws.rhs, ds, opts)
         x .= L.xp
         corr_res, corr_iters, converged = correct!(F, L, x, dx, opts)
 
@@ -155,7 +163,7 @@ function _branch!(F, L, x, dx, ws, prng, dir::OneWay, opts, report_start::Bool)
                 (reason = @sprintf("turning angle %.3g exceeds %.3g", θ, max_angle(sm)))
         end
         if reason !== nothing
-            opts.verbose && display_rejection(opts.io, last.p, ds, reason)
+            opts.verbosity >= 1 && display_rejection(last.p, ds, reason)
             ds = reject_step(ds, sm, "$reason, at p = $(last.p)")
             ds < opts.ds_min && error("step size $ds is below ds_min = $(opts.ds_min) " *
                                       "at p = $(last.p): $reason")
@@ -183,7 +191,9 @@ function _branch!(F, L, x, dx, ws, prng, dir::OneWay, opts, report_start::Bool)
         steps += 1
 
         # print current state
-        (opts.verbose && steps % opts.printevery == 0) && display_status(opts.io, x.p, x.u, ds, corr_res, corr_iters, pred_res, opts)
+        # every step from verbosity 2, so that the correction output above it is attributed
+        (opts.verbosity >= 2 || (opts.verbosity == 1 && steps % opts.printevery == 0)) &&
+            display_status(x.p, x.u, ds, corr_res, corr_iters, pred_res, pred_iters, opts)
 
         # callback
         _callback(opts.callback, x.u, x.p, dir) && break

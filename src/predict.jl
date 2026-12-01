@@ -22,7 +22,8 @@ function predict!(L, rhs, ds, opts)
     xp .= xs
     _, res, iters = GMRES.gmres!(xp, L, rhs, rel_rtol=opts.predict_rtol,
                                              maxiter=opts.predict_maxiter,
-                                             verbose=opts.predict_verbose)
+                                             verbose=opts.verbosity >= 3)
+    opts.verbosity >= 2 && display_prediction(iters, res/norm(rhs))
 
     xs .= xp ./ _anorm(L.arclength, xp)
     xp .= x .+ ds.*xs

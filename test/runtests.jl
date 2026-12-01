@@ -34,6 +34,12 @@ function Continuation.update!(Gr::Vector{Float64}, ::Vector{Float64}, ::Float64)
     return Gr
 end
 
+# what `f()` prints to stdout
+capture_stdout(f) = mktemp() do path, io
+    redirect_stdout(f, io)
+    flush(io)
+    read(path, String)
+end
 
 include("test_cstate.jl")
 include("test_csystem.jl")
