@@ -1,3 +1,12 @@
+"""
+    Continuation
+
+Pseudo-arclength continuation of the solutions of `G(u, p) = 0` in a scalar parameter `p`,
+through folds, with matrix-free Newton–GMRES corrections. [`continuation!`](@ref) has a
+generic method, for any residual and its derivatives, and a method for periodic and
+relative periodic orbits built from Flows.jl propagators with the multiple-shooting
+formulation of NKSearch.jl. Options are set with [`COpts`](@ref).
+"""
 module Continuation
 
 using LinearAlgebra, Parameters, Printf

@@ -1,5 +1,63 @@
 # Options for continuation computation.
 
+"""
+    COpts(; kwargs...)
+
+Options of [`continuation!`](@ref), set by keyword; every option has a default.
+
+# Branch
+- `callback = (u, p) -> false`: called at the starting point and at every accepted point,
+  as `callback(u, p, dir)` if it has a method for three arguments, where `dir` is
+  `Forward()` or `Backward()`, and as `callback(u, p)` otherwise. Returning `true` ends
+  the branch. `u` is the state of the branch, which is overwritten by later steps: copy
+  it to keep it.
+- `state_func = u -> norm(u)^2/2`: the scalar of the state printed in the column `K(u)` of
+  the status table.
+- `step_method = ConstantStepSize()`: how the arclength step is chosen, a
+  [`ConstantStepSize`](@ref), an [`AdaptiveStepSize`](@ref) or another
+  [`Continuation.StepMethod`](@ref).
+- `ds_init = 1.0`: the first step of each branch.
+- `ds_min = 1e-6*ds_init`, `ds_max = 10*ds_init`: the smallest and largest step. A step
+  rejected below `ds_min` raises an error.
+- `max_steps = 10_000`: the largest number of points of each branch.
+- `arclength = UnweightedArclength()`: the inner product in which arclengths, and so the
+  steps, are measured, an [`ArclengthNorm`](@ref).
+
+# Prediction
+The tangent to the branch is the solution of a bordered linear system, solved with GMRES.
+- `predict_maxiter = 100`: the largest number of GMRES iterations.
+- `predict_rtol = 1e-12`: the GMRES tolerance on the residual relative to the right-hand
+  side.
+
+# Correction
+Each predicted point is corrected onto the branch with Newton's method, whose linear
+systems are solved with GMRES.
+- `res_tol = 1e-10`: a corrected point is accepted when the norm of its residual is below
+  `res_tol`.
+- `correct_maxiter = 5`: the largest number of Newton iterations.
+- `gmres_rtol = 1e-3`: the GMRES tolerance on the residual relative to the right-hand side.
+- `gmres_maxiter = 10`: the largest number of GMRES iterations of each Newton iteration.
+- `use_nkroots = true`: correct with NKRoots.jl, which adds the options below, instead of
+  with a plain Newton–GMRES iteration.
+
+Options used only with `use_nkroots = true`, and passed to NKRoots.jl:
+- `correct_dx_norm_tol = 1e-10`: Newton stops when the norm of its update falls below it;
+  the point is still accepted only if its residual is below `res_tol`.
+- `gmres_m = typemax(Int)`: the number of GMRES iterations between restarts.
+- `gmres_min_step = 1e-6`: Newton stops when the length of its step, the norm of the
+  update or the trust-region radius, falls below it.
+- `use_hookstep = false`: use the trust-region hookstep instead of the line search.
+- `Δ_init = 1.0`, `Δ_max = 1e8`, `Δ_min = 1e-8`: the initial, largest and smallest radius
+  of the trust region of the hookstep.
+
+# Output
+Printed to stdout; each `verbosity` level adds to the one below.
+- `verbosity = 0`: 0 nothing; 1 the direction, a status line for every `printevery`-th
+  step and each rejected step; 2 the status line of every step and the residual at each
+  Newton iteration of the correction (the NKRoots table with `use_nkroots`); 3 the GMRES
+  iterations of the correction and of the prediction.
+- `printevery = 1`: at verbosity 1, the status line is printed every `printevery` steps.
+"""
 @with_kw struct COpts{F1, F2, S<:StepMethod, A<:ArclengthNorm}
     # continuation options
     callback::F1                 = (u, p)->false         # user-defined callback(u, p) or callback(u, p, dir); true stops the branch

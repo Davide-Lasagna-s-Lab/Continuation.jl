@@ -43,6 +43,8 @@ function _evaluate!(c::ShootingCache{X, N, NS}, u::MVector{X, N, NS}, p::Real) w
 end
 
 """
+    ShootingResidual
+
 The residual of the multiple-shooting problem, the argument `G` of `continuation!`.
 `R(u, p)` returns the residual at `(u, p)`, held by the cache.
 """
@@ -53,6 +55,8 @@ end
 (R::ShootingResidual)(u::MVector, p::Real) = _evaluate!(R.cache, u, p).res
 
 """
+    ShootingJacobian
+
 The Jacobian of the multiple-shooting residual with respect to the state, the argument
 `Gu` of `continuation!`. `update!(J, u, p)` linearises about `(u, p)` and also fills
 the derivative `J.Gp` of the residual with respect to the parameter. The linearisation

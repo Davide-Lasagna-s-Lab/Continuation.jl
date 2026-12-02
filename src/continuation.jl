@@ -1,3 +1,6 @@
+# TODO: implement higher-order prediction using arc-derivative methods
+# TODO: bifurcation detection/identification
+
 """
     continuation!
 
@@ -13,9 +16,12 @@ parameter range starting from a specific solution and parameter value.
 - `Gu::Any`: gradient of the residual w.r.t. the solution `u`, required
              implemented mul! method
 - `Gp::X`: gradient of the residual w.r.t. the parameter `p`
-- `opts::COpts`: continuation options
+- `opts::COpts`: continuation options, see [`COpts`](@ref)
 - `direction::ContinuationDirection=Forward()`: [`Forward()`](@ref Forward),
   [`Backward()`](@ref Backward) or [`Bidirectional()`](@ref Bidirectional)
+
+The starting point is not corrected: `(u, p)` must already satisfy `G(u, p) = 0` to the
+accuracy wanted along the branch.
 
 A branch ends when the parameter leaves `prng` or the callback returns `true`. The
 callback `opts.callback` is called at the starting point and at every point found along
@@ -60,8 +66,15 @@ product `opts.arclength` (see [`ArclengthNorm`](@ref)).
 - `getindex(::X, ::Int)->eltype(X)`
 - `setindex!(::X, val, ::Int)->eltype(X)`
 - general vector broadcasting rules
-- operators `Gu` and `Gp` should extend the `update!` method for their specific
-  types, or `Gu` should extend [`update_linearisation!`](@ref) to update both
+
+# Interface requirements for `Gu` and `Gp`
+- `mul!(out::X, Gu, δu::X)` overwrites `out` with the Jacobian of `G` at the current point
+  applied to `δu`.
+- the linearisation follows the branch through
+  [`Continuation.update_linearisation!(Gu, Gp, u, p)`](@ref Continuation.update_linearisation!),
+  whose default calls `Continuation.update!(Gu, u, p)` and `Continuation.update!(Gp, u, p)`.
+  Either extend `Continuation.update!` for the types of `Gu` and `Gp`, or extend
+  `Continuation.update_linearisation!` for the type of `Gu` to update both at once.
 """
 function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, opts::COpts=COpts();
                        direction=Forward()) where {X}
