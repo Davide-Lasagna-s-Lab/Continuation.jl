@@ -262,13 +262,13 @@ end
         @test occursin(use_nkroots ? "| iter  | gmres_it |" : r"correction   0: ‖r‖ = \S+\n\|   correction   1: ‖r‖ = \S+, GMRES", out2)
         @test !occursin("GMRES It.", out2)
         # each step reports its prediction, before its correction
-        @test occursin(r"\|   prediction    : GMRES \d+ its, rel. res \S+\n", out2)
+        @test occursin(r"\|   prediction    :                  GMRES \d+ its, rel. res \S+\n", out2)
         use_nkroots || @test occursin(r"prediction    : .+\n\|   correction   0", out2)
 
         out3 = run(3; use_nkroots)
         @test status(out3) == status(out1)
         # the prediction's line follows its GMRES table
-        @test occursin(r"\d+  \| \S+\n\|   prediction    : GMRES", out3)
+        @test occursin(r"\d+  \| \S+\n\|   prediction    :                  GMRES", out3)
         # the starting residual of a correction comes before its first GMRES solve
         use_nkroots || @test occursin(r"correction   0: ‖r‖ = \S+\n\+-+\+-+\+\n\| GMRES It\.", out3)
     end
