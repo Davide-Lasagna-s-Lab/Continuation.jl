@@ -200,22 +200,20 @@ function _branch!(F, L, x, dx, ws, prng, dir::OneWay, opts, report_start::Bool)
                 break
             end
         end
-
         steps += 1
+
+        # accept the point
+        xs_prev .= xs
+        last    .= x
+        ds = clamp(update_step_size(ds, sm, corr_iters), opts.ds_min, opts.ds_max)
 
         # print current state
         # every step from verbosity 2, so that the correction output above it is attributed
         (opts.verbosity >= 2 || (opts.verbosity == 1 && steps % opts.printevery == 0)) &&
             display_status(x.p, x.u, ds, corr_res, corr_iters, pred_res, pred_iters, opts)
 
-        # callback
-        _callback(opts.callback, x.u, x.p, dir) && break
-        on_boundary && break
-
-        # accept the point
-        xs_prev .= xs
-        last    .= x
-        ds = clamp(update_step_size(ds, sm, corr_iters), opts.ds_min, opts.ds_max)
+        # break now?
+        (_callback(opts.callback, x.u, x.p, dir) || on_boundary) && break
     end
 
     return x
