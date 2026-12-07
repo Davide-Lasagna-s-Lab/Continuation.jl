@@ -166,8 +166,8 @@ Continuation.update_linearisation!(::LinearBranch, Gp, u, p) = nothing
     a = Continuation.CState([1.0, 2.0], 3.0)
     b = Continuation.CState([4.0, 5.0], 6.0)
     @test Continuation._adot(UnweightedArclength(), a, b) == dot(a, b)
-    @test Continuation._adot(WeightedArclength(0.25), a, b) ≈ 0.25/2*14 + 0.75*18
-    @test Continuation._anorm(WeightedArclength(0.25), a) ≈ sqrt(0.25/2*5 + 0.75*9)
+    @test Continuation._adot(WeightedArclength(0.25), a, b) ≈ 0.25*14 + 0.75*18
+    @test Continuation._anorm(WeightedArclength(0.25), a) ≈ sqrt(0.25*5 + 0.75*9)
     @test_throws "θ must lie in (0, 1)" WeightedArclength(0)
     @test_throws "θ must lie in (0, 1)" WeightedArclength(1)
 
@@ -195,7 +195,7 @@ Continuation.update_linearisation!(::LinearBranch, Gp, u, p) = nothing
     c = fill(2.0, n)
     a = c./d
     for (arclength, dp) in ((UnweightedArclength(),   ds/sqrt(dot(a, a) + 1)),
-                            (WeightedArclength(0.5), ds/sqrt(0.5*dot(a, a)/n + 0.5)))
+                            (WeightedArclength(0.5), ds/sqrt(0.5*dot(a, a) + 0.5)))
         ps   = Float64[]
         opts = COpts(; ds_init=ds, res_tol=1e-10, max_steps=5, arclength,
                        gmres_rtol=1e-12, gmres_maxiter=100,

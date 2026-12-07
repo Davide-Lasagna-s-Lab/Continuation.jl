@@ -37,6 +37,6 @@ end
 
 _adot(::UnweightedArclength, a::CState, b::CState) = dot(a, b)
 _adot(w::WeightedArclength, a::CState, b::CState) =
-    w.θ/length(a.u)*dot(a.u, b.u) + (1 - w.θ)*a.p*b.p
+    w.θ*dot(a.u, b.u) + (1 - w.θ)*a.p*b.p
 
 _anorm(w::ArclengthNorm, a::CState) = sqrt(_adot(w, a, a))
