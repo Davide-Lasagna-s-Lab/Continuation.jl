@@ -1,5 +1,5 @@
 @testset "Saddle node continuation  " begin
-    for use_hookstep in [false, true], use_nkroots in [true, false]
+    for use_hookstep in [false, true]
         # construct problem
         x0 = sqrt.([5.0])
         p0 = -5.0
@@ -19,8 +19,7 @@
                      callback        = mycallback,
                      state_func      = u->u[1],
                      step_method     = AdaptiveStepSize(),
-                     use_hookstep    = use_hookstep,
-                     use_nkroots     = use_nkroots
+                     use_hookstep    = use_hookstep
                      )
 
         # perform continuation
@@ -43,13 +42,13 @@ end
 
 @testset "Bidirectional continuation" begin
     p0 = -2.0
-    for use_nkroots in (false, true)
+    for use_hookstep in (false, true)
         # three-argument callback, recording the direction of each point
         pts = Tuple{Float64, Float64, ContinuationDirection}[]
         opts = COpts(; ds_init     = 0.1,
                        res_tol     = 1e-12,
                        step_method = AdaptiveStepSize(),
-                       use_nkroots,
+                       use_hookstep,
                        callback    = (x, p, dir) -> (push!(pts, (x[1], p, dir)); false))
         x0  = [sqrt(-p0)]
         out = continuation!(x0, p0, (-5, 1), G, Gx([1.0]), [1.0], opts; direction=Bidirectional())
@@ -106,10 +105,11 @@ end
     @test_throws "0 < ds_min <= ds_init <= ds_max" continuation!(
         x0(-2.0), -2.0, (-5, 1), G, Gx([1.0]), [1.0], COpts(; ds_init=1.0, ds_max=0.5))
 
-    # a correction that cannot converge is detected and never reported, by both correctors
-    for use_nkroots in (false, true)
+    # a correction that cannot converge is detected and never reported, with and without
+    # the hookstep
+    for use_hookstep in (false, true)
         ps   = Float64[]
-        opts = COpts(; ds_init=0.1, res_tol=1e-300, correct_maxiter=1, use_nkroots,
+        opts = COpts(; ds_init=0.1, res_tol=1e-300, correct_maxiter=1, use_hookstep,
                        callback=(x, p) -> (push!(ps, p); false))
         @test_throws "step rejected with the constant step size" continuation!(
             x0(-2.0), -2.0, (-5, 1), G, Gx([1.0]), [1.0], opts)
@@ -125,9 +125,9 @@ end
     @test count("step rejected", out) == ceil(Int, log2(1e6))
 
     # a large step is cut back where the branch turns, and the fold is passed
-    for use_nkroots in (false, true)
+    for use_hookstep in (false, true)
         pts  = Tuple{Float64, Float64}[]
-        opts = COpts(; ds_init=1.5, res_tol=1e-12, verbosity=1, use_nkroots,
+        opts = COpts(; ds_init=1.5, res_tol=1e-12, verbosity=1, use_hookstep,
                        step_method=AdaptiveStepSize(),
                        callback=(x, p) -> (push!(pts, (x[1], p)); false))
         out = capture_stdout(() -> continuation!(x0(-5.0), -5.0, (-5, 1), G, Gx([1.0]), [1.0], opts))
@@ -239,8 +239,8 @@ end
 
 @testset "Verbosity                 " begin
     x0(p) = [sqrt(-p)]
-    run(verbosity; use_nkroots=false, printevery=1) = capture_stdout() do
-        opts = COpts(; ds_init=0.1, res_tol=1e-12, verbosity, use_nkroots, printevery)
+    run(verbosity; printevery=1) = capture_stdout() do
+        opts = COpts(; ds_init=0.1, res_tol=1e-12, verbosity, printevery)
         continuation!(x0(-2.0), -2.0, (-5, -1), G, Gx([1.0]), [1.0], opts)
     end
     # the status lines of the steps, which start with the parameter value
@@ -252,26 +252,24 @@ end
     n    = length(status(out1))
     @test occursin("Direction: Forward", out1) && occursin("|     p     |", out1)
     @test n > 3
-    @test !occursin("correction", out1) && !occursin("prediction", out1) && !occursin("GMRES It.", out1)
+    @test !occursin("Jacobian products", out1) && !occursin("prediction", out1) && !occursin("GMRES It.", out1)
 
     # printevery thins the status lines at verbosity 1 only, after the starting point's
     @test length(status(run(1; printevery=2))) == 1 + (n - 1) ÷ 2
-    for use_nkroots in (false, true)
-        out2 = run(2; printevery=2, use_nkroots)
-        @test status(out2) == status(out1)
-        @test occursin(use_nkroots ? "| iter  | gmres_it |" : r"correction   0: ‖r‖ = \S+\n\|   correction   1: ‖r‖ = \S+, GMRES", out2)
-        @test !occursin("GMRES It.", out2)
-        # each step reports its prediction, before its correction
-        @test occursin(r"\|   prediction    :                  GMRES \d+ its, rel. res \S+\n", out2)
-        use_nkroots || @test occursin(r"prediction    : .+\n\|   correction   0", out2)
+    out2 = run(2; printevery=2)
+    @test status(out2) == status(out1)
+    @test !occursin("GMRES It.", out2)
+    # each step reports its prediction, and then the NKRoots table of its correction: one
+    # for each status line after the starting point's, and one more for the correction
+    # onto the boundary p = -1 that ends the branch
+    @test occursin(r"\|   prediction    :                  GMRES \d+ its, rel. res \S+\n╭", out2)
+    @test count("Jacobian products", out2) == n
 
-        out3 = run(3; use_nkroots)
-        @test status(out3) == status(out1)
-        # the prediction's line follows its GMRES table
-        @test occursin(r"\d+  \| \S+\n\|   prediction    :                  GMRES", out3)
-        # the starting residual of a correction comes before its first GMRES solve
-        use_nkroots || @test occursin(r"correction   0: ‖r‖ = \S+\n\+-+\+-+\+\n\| GMRES It\.", out3)
-    end
+    out3 = run(3)
+    @test status(out3) == status(out1)
+    # the prediction's line follows its GMRES table
+    @test occursin(r"\d+  \| \S+\n\|   prediction    :                  GMRES", out3)
+    @test count("Jacobian products", out3) == n
 
     for v in (-1, 4)
         @test_throws "verbosity must be 0, 1, 2 or 3, got $v" continuation!(

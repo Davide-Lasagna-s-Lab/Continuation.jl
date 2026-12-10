@@ -39,8 +39,11 @@ Each step of the continuation from a point `x = (u, p)` on the branch has two st
    previous point. It stays non-singular at a fold, and it keeps the branch's
    orientation, so the continuation passes folds without special treatment. The
    prediction is `x + ds τ` for the step `ds`.
-2. **Correction.** Newton's method brings the prediction back onto the branch,
-   subject to the pseudo-arclength condition that the correction be orthogonal to `τ`.
+2. **Correction.** Newton's method, with the Newton–Krylov solver of
+   [NKRoots.jl](https://github.com/The-ReSolver/NKRoots.jl), brings the prediction
+   back onto the branch, subject to the pseudo-arclength condition that the correction be
+   orthogonal to `τ`. Its steps can be restricted to a trust region with the hookstep
+   (`use_hookstep = true`).
 
 A point is accepted when the norm of its residual is below `res_tol` and the angle between
 the tangent and the secant to the new point is small enough. Otherwise the step is
@@ -276,8 +279,7 @@ Other rules are subtypes of `Continuation.StepMethod`, which implement
 |---|---|
 | branch | `callback`, `state_func`, `step_method`, `ds_init`, `ds_min`, `ds_max`, `max_steps`, `arclength` |
 | prediction | `predict_rtol`, `predict_maxiter` |
-| correction | `res_tol`, `correct_maxiter`, `gmres_rtol`, `gmres_maxiter`, `use_nkroots` |
-| correction with NKRoots.jl | `correct_dx_norm_tol`, `gmres_m`, `gmres_min_step`, `use_hookstep`, `Δ_init`, `Δ_max`, `Δ_min` |
+| correction | `res_tol`, `correct_maxiter`, `gmres_rtol`, `gmres_maxiter`, `use_hookstep`, `Δ_init`, `Δ_max`, `nkroots_eta`, `nkroots_precond`, `nkroots_flexible`, `nkroots_callback` |
 | output | `verbosity`, `printevery` |
 
 ### Callback
@@ -294,8 +296,8 @@ overwritten by later steps, so copy it to keep it.
 |---|---|
 | 0 | nothing |
 | 1 | the direction, and a status line for every `printevery`-th step: the parameter, `state_func(u)`, the step, the residual and iteration counts; rejected steps |
-| 2 | the status line of every step, and the residual at each Newton iteration of the correction |
-| 3 | the GMRES iterations of the correction and the prediction |
+| 2 | the status line of every step, the GMRES solve of each prediction, and the table that NKRoots.jl prints for each correction |
+| 3 | the GMRES iterations of the prediction |
 
 ## License
 

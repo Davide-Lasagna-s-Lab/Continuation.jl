@@ -17,6 +17,9 @@ end
 Base.IndexStyle(::Type{<:CState}) = IndexLinear()
 Base.similar(x::CState{X, T}) where {X, T} = CState(similar(x.u), T(x.p))
 Base.zero(x::CState{X, T}) where {X, T} = CState(zero(x.u), zero(T))
+# not elementwise, as the fallback for an AbstractVector is: that needs x.u to be indexed
+# by its entries, as an MVector, indexed by its seeds, is not
+Base.copy(x::CState) = CState(copy(x.u), x.p)
 @inline Base.size(x::CState) = (length(x.u) + 1,)
 function Base.getindex(x::CState, i::Int)
     if 0 < i < length(x)

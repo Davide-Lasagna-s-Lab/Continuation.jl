@@ -27,6 +27,14 @@ function NKRoots.update!(sys::CSystem)
     update_linearisation!(sys.Gu, sys.Gp, sys.x.u, sys.x.p)
 end
 
+# the form with which NKRoots.nkroot! linearises the system about `x`; its residual, the
+# third argument, is not needed
+function NKRoots.update!(sys::CSystem, x::CState, _)
+    x === sys.x || (sys.x .= x)
+    update!(sys)
+    return sys
+end
+
 """
     update_linearisation!(Gu, Gp, u, p)
 

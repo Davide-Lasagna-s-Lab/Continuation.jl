@@ -28,10 +28,20 @@ mutable struct ShootingCache{X, N, NS, OPS<:FlowOperators, IC, LPS}
       res::MVector{X, N, NS}        # the residual at (u, p)
 end
 
-# Integrate every segment at (u, p), unless that is the point of the last evaluation.
+# Whether the period of `u` is positive, so that its segments can be integrated. A
+# correction that diverges can take the period through zero.
+_positive_period(u::MVector) = u.d[1] > 0
+
+# Integrate every segment at (u, p), unless that is the point of the last evaluation. At a
+# point whose period is not positive the residual is NaN in every entry and nothing is
+# integrated, so that a correction reaching such a point does not converge.
 function _evaluate!(c::ShootingCache{X, N, NS}, u::MVector{X, N, NS}, p::Real) where {X, N, NS}
     c.valid && c.p == p && _same_point(c.isc.z0, u) && return c
     c.valid = false
+    if !_positive_period(u)
+        c.res .= NaN .* c.res
+        return c
+    end
     for G in c.isc.Gs
         Flows.set_param!(G, p)
     end
@@ -72,6 +82,12 @@ end
 
 function NKRoots.update!(J::ShootingJacobian{X, N, NS}, u::MVector{X, N, NS}, p::Real) where {X, N, NS}
     c   = _evaluate!(J.cache, u, p)
+    # at a point whose period is not positive the residual is NaN and the point is
+    # rejected, so the linearisation about it is never used: only Gp is set, to NaN
+    if !_positive_period(u)
+        J.Gp .= NaN .* J.Gp
+        return J
+    end
     ops = c.ops
     a, b = c.isc, J.isc
     ro  = ops.nkopts.row_order

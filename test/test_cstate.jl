@@ -24,4 +24,11 @@
     y .+= x
     @test y.u == 2*ones(3); @test y.p == π + 1.0
     @test alloc1(x, y, z) == alloc2(x, y) == alloc3(x) == 0
+
+    # copy is independent of the original, also when u is not indexed by its entries
+    c = copy(x)
+    @test c == x && c.u !== x.u
+    m = Continuation.CState(Continuation.MVector(([1.0, 2.0], [3.0, 4.0]), 2.0), 0.5)
+    mc = copy(m)
+    @test mc.u.x == m.u.x && mc.u.d == m.u.d && mc.p == m.p && mc.u !== m.u
 end

@@ -41,9 +41,9 @@ are passed to the callback. A branch also ends after `opts.max_steps` points.
 
 `opts.verbosity` sets what is printed to stdout, each level adding to the one below:
 0 nothing; 1 the direction, a status line for every `opts.printevery`-th step, and each
-rejected step; 2 the status line of every step and the residual at each Newton iteration
-of the correction (the NKRoots table with `opts.use_nkroots`); 3 the GMRES iterations of
-the correction and of the prediction.
+rejected step; 2 the status line of every step, the GMRES solve of each prediction, and
+the table that NKRoots.jl prints for each correction; 3 the GMRES iterations of the
+prediction.
 
 A step that leaves `prng` is corrected onto the boundary it crossed, with the parameter
 fixed at the boundary value, and that point ends the branch. If that correction does not
@@ -163,7 +163,7 @@ function _branch!(F, L, x, dx, ws, prng, dir::OneWay, opts, report_start::Bool)
         # predict along the tangent and correct onto the branch
         pred_res, pred_iters = predict!(L, ws.rhs, ds, opts)
         x .= L.xp
-        corr_res, corr_iters, converged = correct!(F, L, x, dx, opts)
+        corr_res, corr_iters, converged = correct!(F, L, x, opts)
 
         # reject a step that did not converge or that turned too far
         reason = nothing
@@ -191,7 +191,7 @@ function _branch!(F, L, x, dx, ws, prng, dir::OneWay, opts, report_start::Bool)
         on_boundary = !(prng[1] <= x.p <= prng[2])
         if on_boundary
             pb = clamp(x.p, prng[1], prng[2])
-            corr_res, corr_iters, converged = _correct_onto_boundary!(F, L, x, dx, pb, opts)
+            corr_res, corr_iters, converged = _correct_onto_boundary!(F, L, x, pb, opts)
             if !converged
                 @warn "the correction onto the boundary p = $pb of the range did not " *
                       "converge, ‖r‖ = $corr_res after $corr_iters iterations; the branch " *
@@ -232,13 +232,13 @@ end
 # parameter set to `pb`. The border (0, 1) of the pseudo-arclength system turns its
 # normality condition into p = pb. Overwrites the tangent `L.xs` and the prediction
 # `L.xp`, so it ends a branch.
-function _correct_onto_boundary!(F, L, x, dx, pb, opts)
+function _correct_onto_boundary!(F, L, x, pb, opts)
     xs, xp = L.xs, L.xp
     xs.u .= zero.(xs.u)
     xs.p  = 1
     x.p   = pb
     xp   .= x
-    return correct!(F, L, x, dx, opts)
+    return correct!(F, L, x, opts)
 end
 
 """

@@ -104,8 +104,34 @@ _same(a, b) = a.d == b.d && all(a.x .== b.x)
     end
 end
 
+# whether every entry of the seeds and of the period and shift of `v` is NaN, or none is
+_allnan(v)  = all(x -> all(isnan, x), v.x) && all(isnan, v.d)
+_nonenan(v) = !any(x -> any(isnan, x), v.x) && !any(isnan, v.d)
+
+@testset "Non-positive period       " begin
+    for shift in (false, true), T in (-0.5, 0.0)
+        p  = 0.7
+        seeds() = (randn(2), randn(2), randn(2))
+        u  = shift ? MVector(seeds(), 2.0, 0.3) : MVector(seeds(), 2.0)
+        R, J, Gp = Continuation.shooting_operators(u, p, hopf_operators(p; shift))
+        R_good = copy(R(u, p))
+
+        # a correction can take the period through zero: the residual and the parameter
+        # derivative there are NaN, and nothing is integrated
+        ubad = copy(u); ubad.d = Base.setindex(ubad.d, T, 1)
+        @test _allnan(R(ubad, p))
+        Continuation.update!(J, ubad, p)
+        @test _allnan(Gp)
+
+        # the next evaluation at a point with a positive period integrates again
+        @test _same(R(u, p), R_good)
+        Continuation.update!(J, u, p)
+        @test _nonenan(Gp)
+    end
+end
+
 @testset "Hopf orbit continuation   " begin
-    for exact in (false, true), use_nkroots in (false, true)
+    for exact in (false, true), use_hookstep in (false, true)
         μ0 = 0.5
         u  = MVector(([sqrt(μ0), 0.0], [-sqrt(μ0), 0.0]), 2π)
         μs, rs, Ts = Float64[], Float64[], Float64[]
@@ -113,7 +139,7 @@ end
                        res_tol       = 1e-11,
                        gmres_rtol    = 1e-12,
                        gmres_maxiter = 10,
-                       use_nkroots,
+                       use_hookstep,
                        callback      = (u, μ) -> (push!(μs, μ); push!(rs, norm(u.x[1]));
                                                   push!(Ts, u.d[1]); false))
         (G, L, F), kw = hopf_flows(μ0; exact)
