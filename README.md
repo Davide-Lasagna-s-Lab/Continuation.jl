@@ -42,8 +42,9 @@ Each step of the continuation from a point `x = (u, p)` on the branch has two st
 2. **Correction.** Newton's method, with the Newton–Krylov solver of
    [NKRoots.jl](https://github.com/The-ReSolver/NKRoots.jl), brings the prediction
    back onto the branch, subject to the pseudo-arclength condition that the correction be
-   orthogonal to `τ`. Its steps can be restricted to a trust region with the hookstep
-   (`use_hookstep = true`).
+   orthogonal to `τ`. The keyword arguments of its `nkroot!`, such as the hookstep that
+   restricts the steps to a trust region, are given together as the `NamedTuple`
+   `nkroots_opts`.
 
 A point is accepted when the norm of its residual is below `res_tol` and the angle between
 the tangent and the secant to the new point is small enough. Otherwise the step is
@@ -279,7 +280,7 @@ Other rules are subtypes of `Continuation.StepMethod`, which implement
 |---|---|
 | branch | `callback`, `state_func`, `step_method`, `ds_init`, `ds_min`, `ds_max`, `max_steps`, `arclength` |
 | prediction | `predict_rtol`, `predict_maxiter` |
-| correction | `res_tol`, `correct_maxiter`, `gmres_rtol`, `gmres_maxiter`, `use_hookstep`, `Δ_init`, `Δ_max`, `nkroots_eta`, `nkroots_precond`, `nkroots_flexible`, `nkroots_callback` |
+| correction | `res_tol`, `correct_maxiter`, `nkroots_opts` (the other keyword arguments of `NKRoots.nkroot!`) |
 | output | `verbosity`, `printevery` |
 
 ### Callback

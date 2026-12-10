@@ -131,15 +131,13 @@ _nonenan(v) = !any(x -> any(isnan, x), v.x) && !any(isnan, v.d)
 end
 
 @testset "Hopf orbit continuation   " begin
-    for exact in (false, true), use_hookstep in (false, true)
+    for exact in (false, true), globalisation in (:none, :hookstep)
         μ0 = 0.5
         u  = MVector(([sqrt(μ0), 0.0], [-sqrt(μ0), 0.0]), 2π)
         μs, rs, Ts = Float64[], Float64[], Float64[]
         opts = COpts(; ds_init       = 0.1,
                        res_tol       = 1e-11,
-                       gmres_rtol    = 1e-12,
-                       gmres_maxiter = 10,
-                       use_hookstep,
+                       nkroots_opts  = (; globalisation, Δ=1.0, krylov_tol=1e-12, krylov_dim=10),
                        callback      = (u, μ) -> (push!(μs, μ); push!(rs, norm(u.x[1]));
                                                   push!(Ts, u.d[1]); false))
         (G, L, F), kw = hopf_flows(μ0; exact)
@@ -157,8 +155,7 @@ end
     μs, rs, Ts = Float64[], Float64[], Float64[]
     opts = COpts(; ds_init       = 0.1,
                    res_tol       = 1e-11,
-                   gmres_rtol    = 1e-12,
-                   gmres_maxiter = 10,
+                   nkroots_opts  = (; globalisation=:none, krylov_tol=1e-12, krylov_dim=10),
                    callback      = (u, μ) -> (push!(μs, μ); push!(rs, norm(u.x[1]));
                                               push!(Ts, u.d[1]); false))
     (G, L, F), kw = hopf_flows(μ0)

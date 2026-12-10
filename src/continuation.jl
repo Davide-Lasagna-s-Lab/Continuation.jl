@@ -96,6 +96,7 @@ function continuation!(u::X, p::Real, prng::NTuple{2, Real}, G, Gu, Gp::X, opts:
     _check_step_method(opts.step_method, opts)
     0 <= opts.verbosity <= 3 ||
         throw(ArgumentError("verbosity must be 0, 1, 2 or 3, got $(opts.verbosity)"))
+    _check_nkroots_opts(opts)
     0 < opts.ds_min <= opts.ds_init <= opts.ds_max || throw(ArgumentError(
         "the step sizes must satisfy 0 < ds_min <= ds_init <= ds_max, got " *
         "ds_min = $(opts.ds_min), ds_init = $(opts.ds_init), ds_max = $(opts.ds_max)"))

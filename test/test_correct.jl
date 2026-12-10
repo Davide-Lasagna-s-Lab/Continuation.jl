@@ -9,11 +9,11 @@
     F       = Continuation.CResidual(xs, xp, G)
     L       = Continuation.CSystem(xf, xs, xs_prev, xp, Gx(copy(xi.u)), ones(1))
 
-    for dir in (Forward(), Backward()), use_hookstep in (false, true)
+    for dir in (Forward(), Backward()), globalisation in (:none, :hookstep)
         # continuation options
         opts = COpts(ds_init         = 0.5,
                      res_tol         = 1e-12,
-                     use_hookstep    = use_hookstep
+                     nkroots_opts    = (; globalisation, Δ=1.0)
                      )
 
         # correct onto continuation curve
@@ -72,7 +72,7 @@ end
 
     # with exact linear solves NKRoots takes the same Newton steps, so the system is
     # linearised about each iterate
-    x, c, L = run(COpts(; res_tol=1e-12, gmres_rtol=1e-14, nkroots_callback=record))
+    x, c, L = run(COpts(; res_tol=1e-12, nkroots_opts=(; globalisation=:none, krylov_tol=1e-14, callback=record)))
     r   = [info.res for info in infos]
     ref = newton_residuals(c.iters)
     @test c.converged && c.iters >= 3 && length(r) == c.iters + 1
@@ -83,15 +83,15 @@ end
     # correct! leaves the system linearised about the point it returns
     @test L.Gu.x == x.u
 
-    # the options reach nkroot!
-    for (use_hookstep, globalisation) in ((false, :none), (true, :hookstep))
+    # the options of nkroots_opts reach nkroot! as they are
+    for globalisation in (:none, :hookstep, :backtracking)
         empty!(infos)
-        run(COpts(; res_tol=1e-12, use_hookstep, nkroots_callback=record))
+        run(COpts(; res_tol=1e-12, nkroots_opts=(; globalisation, callback=record)))
         @test all(info -> info.globalisation === globalisation, infos)
     end
     _, c, _ = run(COpts(; res_tol=1e-300, correct_maxiter=1))
     @test c.iters == 1 && !c.converged
-    _, c, _ = run(COpts(; res_tol=1e-12, nkroots_callback=info -> true))
+    _, c, _ = run(COpts(; res_tol=1e-12, nkroots_opts=(; callback=info -> true)))
     @test c.iters == 0 && !c.converged
 
     # a residual that is not finite at the predicted point gives no convergence, after no
@@ -99,6 +99,13 @@ end
     Fnan = Continuation.CResidual(xs, xp, (x, p) -> NaN)
     _, c, _ = run(COpts(; res_tol=1e-12); F=Fnan)
     @test c.iters == 0 && !c.converged && isnan(c.res)
+
+    # nkroots_opts cannot set the keywords that Continuation sets from its own options
+    for (k, option) in ((:tol, "res_tol"), (:maxiter, "correct_maxiter"),
+                        (:verbose, "verbosity"), (:io, "verbosity"))
+        @test_throws "nkroots_opts must not contain `$k`, which is set from $option" continuation!(
+            [1.0], -1.0, (-5, 1), G, Gx([1.0]), [1.0], COpts(; nkroots_opts=NamedTuple{(k,)}((1,))))
+    end
 
     # its table is printed from verbosity 2
     @test isempty(capture_stdout(() -> run(COpts(; res_tol=1e-12, verbosity=0))))

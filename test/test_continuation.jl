@@ -1,5 +1,5 @@
 @testset "Saddle node continuation  " begin
-    for use_hookstep in [false, true]
+    for globalisation in (:none, :hookstep)
         # construct problem
         x0 = sqrt.([5.0])
         p0 = -5.0
@@ -19,7 +19,7 @@
                      callback        = mycallback,
                      state_func      = u->u[1],
                      step_method     = AdaptiveStepSize(),
-                     use_hookstep    = use_hookstep
+                     nkroots_opts    = (; globalisation, Δ=1.0)
                      )
 
         # perform continuation
@@ -42,13 +42,13 @@ end
 
 @testset "Bidirectional continuation" begin
     p0 = -2.0
-    for use_hookstep in (false, true)
+    for globalisation in (:none, :hookstep)
         # three-argument callback, recording the direction of each point
         pts = Tuple{Float64, Float64, ContinuationDirection}[]
         opts = COpts(; ds_init     = 0.1,
                        res_tol     = 1e-12,
                        step_method = AdaptiveStepSize(),
-                       use_hookstep,
+                       nkroots_opts=(; globalisation, Δ=1.0),
                        callback    = (x, p, dir) -> (push!(pts, (x[1], p, dir)); false))
         x0  = [sqrt(-p0)]
         out = continuation!(x0, p0, (-5, 1), G, Gx([1.0]), [1.0], opts; direction=Bidirectional())
@@ -107,9 +107,9 @@ end
 
     # a correction that cannot converge is detected and never reported, with and without
     # the hookstep
-    for use_hookstep in (false, true)
+    for globalisation in (:none, :hookstep)
         ps   = Float64[]
-        opts = COpts(; ds_init=0.1, res_tol=1e-300, correct_maxiter=1, use_hookstep,
+        opts = COpts(; ds_init=0.1, res_tol=1e-300, correct_maxiter=1, nkroots_opts=(; globalisation, Δ=1.0),
                        callback=(x, p) -> (push!(ps, p); false))
         @test_throws "step rejected with the constant step size" continuation!(
             x0(-2.0), -2.0, (-5, 1), G, Gx([1.0]), [1.0], opts)
@@ -125,9 +125,9 @@ end
     @test count("step rejected", out) == ceil(Int, log2(1e6))
 
     # a large step is cut back where the branch turns, and the fold is passed
-    for use_hookstep in (false, true)
+    for globalisation in (:none, :hookstep)
         pts  = Tuple{Float64, Float64}[]
-        opts = COpts(; ds_init=1.5, res_tol=1e-12, verbosity=1, use_hookstep,
+        opts = COpts(; ds_init=1.5, res_tol=1e-12, verbosity=1, nkroots_opts=(; globalisation, Δ=1.0),
                        step_method=AdaptiveStepSize(),
                        callback=(x, p) -> (push!(pts, (x[1], p)); false))
         out = capture_stdout(() -> continuation!(x0(-5.0), -5.0, (-5, 1), G, Gx([1.0]), [1.0], opts))
@@ -198,7 +198,7 @@ Continuation.update_linearisation!(::LinearBranch, Gp, u, p) = nothing
                             (WeightedArclength(0.5), ds/sqrt(0.5*dot(a, a) + 0.5)))
         ps   = Float64[]
         opts = COpts(; ds_init=ds, res_tol=1e-10, max_steps=5, arclength,
-                       gmres_rtol=1e-12, gmres_maxiter=100,
+                       nkroots_opts=(; globalisation=:none, krylov_tol=1e-12, krylov_dim=100),
                        callback=(u, p) -> (push!(ps, p); false))
         continuation!(zeros(n), 0.0, (-1, 1), (u, p) -> d.*u .- p.*c, LinearBranch(d),
                       -c, opts)
@@ -262,13 +262,22 @@ end
     # each step reports its prediction, and then the NKRoots table of its correction: one
     # for each status line after the starting point's, and one more for the correction
     # onto the boundary p = -1 that ends the branch
-    @test occursin(r"\|   prediction    :                  GMRES \d+ its, rel. res \S+\n╭", out2)
+    @test occursin(r"\n  ✓ prediction converged: \d+ GMRES iterations, rel. res = \S+\n╭", out2)
+    @test count("prediction converged", out2) == n - 1
     @test count("Jacobian products", out2) == n
 
     out3 = run(3)
     @test status(out3) == status(out1)
     # the prediction's line follows its GMRES table
-    @test occursin(r"\d+  \| \S+\n\|   prediction    :                  GMRES", out3)
+    @test occursin(r"\d+  \| \S+\n  ✓ prediction converged: \d+ GMRES", out3)
+
+    # a tangent solve stopped by predict_maxiter is marked, with the relative residual it
+    # reached
+    out_max = capture_stdout() do
+        opts = COpts(; ds_init=0.1, res_tol=1e-12, verbosity=2, predict_maxiter=1, max_steps=3)
+        continuation!(x0(-2.0), -2.0, (-5, -1), G, Gx([1.0]), [1.0], opts)
+    end
+    @test occursin(r"\n  ✗ prediction maxiter reached: 1 GMRES iterations, rel. res = \S+\n╭", out_max)
     @test count("Jacobian products", out3) == n
 
     for v in (-1, 4)

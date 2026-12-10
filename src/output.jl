@@ -20,9 +20,14 @@ function display_status(p, u, ds, corr_res, corr_iters, pred_res, pred_iters, op
     return nothing
 end
 
-# the number of iterations and relative residual of the GMRES tangent solve of the prediction
-display_prediction(gmres_iters, gmres_rel_res) =
-    (@printf("|   prediction    :                  GMRES %d its, rel. res %5.3e\n", gmres_iters, gmres_rel_res); flush(stdout))
+# the GMRES tangent solve of the prediction: whether it reached the relative residual
+# `rtol`, its number of iterations and its relative residual, in the form of the line
+# that ends the table NKRoots.jl prints for the correction that follows
+function display_prediction(gmres_iters, gmres_rel_res, rtol)
+    mark = gmres_rel_res < rtol ? "✓ prediction converged" : "✗ prediction maxiter reached"
+    @printf("  %s: %d GMRES iterations, rel. res = %.3e\n", mark, gmres_iters, gmres_rel_res)
+    flush(stdout)
+end
 
 display_rejection(p, ds, reason) = (@printf("| step rejected at p = % 5.2e with ds = %2.2e: %s\n", p, ds, reason); flush(stdout))
 
