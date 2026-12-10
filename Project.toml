@@ -1,6 +1,6 @@
 name = "Continuation"
 uuid = "a88878f4-81de-4718-8ef2-0d5b47c6289d"
-version = "1.0.3"
+version = "1.0.4"
 authors = ["Thomas Burton <tburton5572@gmail.com>"]
 
 [workspace]
