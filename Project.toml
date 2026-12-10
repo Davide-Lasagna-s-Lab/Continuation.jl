@@ -14,7 +14,7 @@ Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 
 [compat]
 Flows = "1.1"
-GMRES = "0.0.1"
+GMRES = "0.0.2"
 LinearAlgebra = "1"
 NKRoots = "0.2"
 NKSearch = "0.1"
